@@ -29,12 +29,15 @@ const holds = (path, pieces) => {
   }
 };
 
-test('release-please releases the node package, the first release as 1.0.0 (REL-1, REL-1a)', () => {
+test("release-please releases the node package from the manifest's version, the first as 1.0.0 (REL-1, REL-1a)", () => {
   const config = JSON.parse(read('release-please-config.json'));
 
   assert.equal(config.packages['.']['release-type'], 'node');
-  assert.equal(config.packages['.']['release-as'], '1.0.0');
-  assert.deepEqual(JSON.parse(read('.release-please-manifest.json')), { '.': '0.0.0' });
+  // The pin is there only until the first release (docs/go-public-checklist.md, step 6).
+  assert.ok(['1.0.0', undefined].includes(config.packages['.']['release-as']));
+  assert.deepEqual(JSON.parse(read('.release-please-manifest.json')), {
+    '.': JSON.parse(read('package.json')).version,
+  });
 });
 
 test("CI tests on Linux and Windows with .NET, lints, and checks commits with the package's command (TEST-5, CHECK-1)", () => {

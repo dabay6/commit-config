@@ -3,7 +3,7 @@
   "root": true,
   "extends": ["@dabay6/biome-config/node"],
   "files": {
-    "includes": ["**", "!docs/specs", "!docs/plans"]
+    "includes": ["**", "!CHANGELOG.md", "!docs/specs", "!docs/plans"]
   },
   "vcs": {
     "clientKind": "git",
