@@ -1,18 +1,63 @@
 {
   "name": "@dabay6/commit-config",
   "version": "0.0.0",
-  "private": true,
   "description": "Shared commitlint and cspell config for dabay6 repositories: Conventional Commits rules, American spelling, and a pull request commit check.",
+  "keywords": [
+    "commitlint",
+    "commitlint-config",
+    "conventional-commits",
+    "cspell",
+    "spelling",
+    "husky",
+    "dabay6"
+  ],
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dabay6/commit-config.git"
+  },
+  "homepage": "https://github.com/dabay6/commit-config#readme",
+  "bugs": "https://github.com/dabay6/commit-config/issues",
+  "exports": {
+    ".": "./index.mjs",
+    "./cspell-base.json": "./cspell-base.json",
+    "./cspell-commit.json": "./cspell-commit.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "plugin.mjs",
+    "spell.mjs",
+    "cspell-base.json",
+    "cspell-commit.json"
+  ],
   "scripts": {
-    "lint": "biome check . && eslint . --no-error-on-unmatched-pattern && cspell --no-progress ."
+    "lint": "biome check . && eslint . && cspell --no-progress .",
+    "prepare": "husky",
+    "test": "node --test"
+  },
+  "peerDependencies": {
+    "@commitlint/cli": ">=21.2.0 <22"
+  },
+  "dependencies": {
+    "@commitlint/config-conventional": "21.3.0",
+    "cspell-lib": "10.7.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@commitlint/cli": "21.3.0",
     "@dabay6/biome-config": "1.4.0",
     "@dabay6/eslint-config": "9.7.0",
     "cspell": "10.7.0",
-    "eslint": "10.17.0"
+    "eslint": "10.17.0",
+    "husky": "9.1.7"
   }
 }
