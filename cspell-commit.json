@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "version": "0.2",
+  "import": ["./cspell-base.json"],
+  "ignoreRegExpList": [
+    "/`[^`\\n]*`/g",
+    "/\\bhttps?:\\/\\/\\S+/gi",
+    "/(?:\\.{0,2}\\/)?[\\w.@-]+(?:\\/[\\w.@*-]+)+\\/?/g",
+    "/\\b[0-9a-f]{7,40}\\b/g"
+  ]
+}
