@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -39,7 +39,11 @@ before(() => {
 
   must('git', ['init', '--quiet', '--initial-branch', 'main'], BARE);
   mkdirSync(join(BARE, 'hooks'));
-  copyFileSync(join(ROOT, 'examples', 'husky', 'commit-msg'), join(BARE, 'hooks', 'commit-msg'));
+  // husky runs the file through its own wrapper; run bare, it needs the interpreter line Git for Windows looks for.
+  writeFileSync(
+    join(BARE, 'hooks', 'commit-msg'),
+    `#!/bin/sh\n${readFileSync(join(ROOT, 'examples', 'husky', 'commit-msg'), 'utf8')}`
+  );
   chmodSync(join(BARE, 'hooks', 'commit-msg'), 0o755);
   must('git', ['config', 'core.hooksPath', 'hooks'], BARE);
 });
