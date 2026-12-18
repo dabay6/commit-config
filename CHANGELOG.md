@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0](https://github.com/dabay6/commit-config/compare/commit-config-v1.0.0...commit-config-v1.1.0) (2026-12-18)
+
+
+### Features
+
+* refuse 525 more everyday British spellings ([5b1d39a](https://github.com/dabay6/commit-config/commit/5b1d39a5a58dfed99ca38444833f9d8f17c17b14))
+* refuse 525 more everyday British spellings ([963da09](https://github.com/dabay6/commit-config/commit/963da096136d9aa086b2919ab86d354a6ac5f79a))
+
+
+### Bug Fixes
+
+* name the American spelling in a refused message ([8536703](https://github.com/dabay6/commit-config/commit/85367039fb829f9a5dcb3794c325770661489265))
+* never suggest a spelling the check refuses ([1565ff4](https://github.com/dabay6/commit-config/commit/1565ff43382b609f3fbcb476d71cd4eb0a975cfd))
+
 ## 1.0.0 (2026-12-18)
 
 
