@@ -47,11 +47,13 @@ in yak-analyzer after REL-1a. MOVE-5 was done when the spec was approved.
   first commit after the release; the go-public checklist says so (REL-1a).
 - **The hook's measured time (DOC-4a)** goes into the README in the live-check task, as an amendment with
   its reason: the number exists only once measured.
-- **Lint** is cspell alone, on the repository's own files with the package's base settings and
-  `.cspell/project-words.txt`. No Biome (session's call): the siblings' Biome config is a package,
-  `@dabay6/biome-config`, which the plan's lint cannot load in its scratch copy, so none of the plan's code
-  could be checked with it; the code follows that config's style by hand (single quotes, semicolons, 120
-  columns). Adding Biome is a later change.
+- **Lint** is Biome with `@dabay6/biome-config/node` and ESLint with `@dabay6/eslint-config`'s `base` and
+  `biomeCompat` presets (owner: the repository holds code, so it uses both, as its siblings do), then cspell on
+  the repository's own files with the package's base settings and `.cspell/project-words.txt`. The `base`
+  preset is the plain-JavaScript one; the package has no TypeScript. These are development dependencies only:
+  eslint-config and biome-config will in turn take this package as a development dependency, and npm never
+  installs a package's development dependencies for the packages that use it, so the three do not form an
+  install loop.
   The repository's cspell check leaves out `docs/specs/` and `docs/plans/`: yakshaver lints those itself, and
   the approved spec, which cannot change, quotes a British spelling.
 - **CI's release-please job** uses `secrets.RELEASE_PLEASE_TOKEN` in a `release` environment, as yak-analyzer's
@@ -77,7 +79,7 @@ in yak-analyzer after REL-1a. MOVE-5 was done when the spec was approved.
 
 **Files:** `package.json`, `index.mjs`, `plugin.mjs`, `spell.mjs`, `cspell-base.json`, `cspell-commit.json`,
 `examples/commitlint.config.mjs`, `examples/consumer-cspell.json`, `test/helpers.mjs`, `test/rules.test.mjs`,
-`cspell.json`, `.cspell/project-words.txt`, `.gitignore`, `LICENSE`, `package-lock.json`
+`biome.json`, `eslint.config.mjs`, `cspell.json`, `.cspell/project-words.txt`, `.gitignore`, `LICENSE`, `package-lock.json`
 (generated)
 
 **Interfaces:**
@@ -480,7 +482,7 @@ Expected: FAIL: `npm pack` fails in `makeConsumer`, since the repository has no 
     "cspell-commit.json"
   ],
   "scripts": {
-    "lint": "cspell --no-progress .",
+    "lint": "biome check . && eslint . && cspell --no-progress .",
     "prepare": "husky",
     "test": "node --test"
   },
@@ -492,8 +494,12 @@ Expected: FAIL: `npm pack` fails in `makeConsumer`, since the repository has no 
     "cspell-lib": "10.7.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@commitlint/cli": "21.3.0",
+    "@dabay6/biome-config": "1.4.0",
+    "@dabay6/eslint-config": "9.7.0",
     "cspell": "10.7.0",
+    "eslint": "10.17.0",
     "husky": "9.1.7"
   }
 }
@@ -798,6 +804,26 @@ export default plugin;
     "/\\b[0-9a-f]{7,40}\\b/g"
   ]
 }
+```
+
+```json path=biome.json
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "root": true,
+  "extends": ["@dabay6/biome-config/node"],
+  "vcs": {
+    "clientKind": "git",
+    "enabled": true,
+    "useIgnoreFile": true
+  }
+}
+```
+
+```js path=eslint.config.mjs
+import dabay6 from '@dabay6/eslint-config';
+
+/** The plain-JavaScript preset, with the style rules Biome owns turned off. */
+export default [...dabay6.configs.base, ...dabay6.configs.biomeCompat, { ignores: ['node_modules/**'] }];
 ```
 
 ```json path=cspell.json
@@ -2245,7 +2271,7 @@ Expected: PASS, every test.
 npm test && npm run lint
 ```
 
-Expected: every test passes (Husky.Net's skipped only without `dotnet`); cspell reports nothing.
+Expected: every test passes (Husky.Net's skipped only without `dotnet`); Biome, ESLint and cspell report nothing.
 
 - [ ] **Step 6: Commit**
 
