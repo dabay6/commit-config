@@ -51,18 +51,31 @@ const loadContext = () => {
 };
 
 /**
- * The words cspell does not accept in a text, with the commit settings merged under the consumer's own config.
+ * The spellings cspell prefers for a refused word, such as a British-list entry's American side.
  *
- * @param {string | null | undefined} text - The part of the message.
- * @returns {Promise<string[]>} Each word cspell refused, in order.
+ * @param {{ suggestionsEx?: { isPreferred?: boolean, word: string, wordAdjustedToMatchCase?: string }[] }} issue - What
+ * cspell reported.
+ * @returns {string[]} The spellings, in the case the word was written in.
+ */
+const preferredFor = ({ suggestionsEx = [] }) => {
+  return suggestionsEx
+    .filter(({ isPreferred }) => {
+      return isPreferred;
+    })
+    .map(({ word, wordAdjustedToMatchCase }) => {
+      return wordAdjustedToMatchCase ?? word;
+    });
+};
+
+/**
+ * What cspell does not accept in a text, with the commit settings merged under the consumer's own config.
+ *
+ * @param {string} text - The text.
+ * @returns {Promise<object[]>} Each issue cspell reported, in order.
  * @throws {Error} When cspell could not load the config, or the consumer's config skips the message, so the text
  * went unchecked.
  */
-const misspelled = async (text) => {
-  if (!text) {
-    return [];
-  }
-
+const issuesIn = async (text) => {
   const { folder, settings, stop } = await loadContext();
   const { checked, errors, issues } = await spellCheckDocument(
     { languageId: 'plaintext', text, uri: pathToFileURL(join(folder, MESSAGE_NAME)).href },
@@ -78,9 +91,44 @@ const misspelled = async (text) => {
     throw new Error("The repository's cspell config skips the commit message, so the spell check could not check it");
   }
 
-  return issues.map((issue) => {
-    return issue.text;
-  });
+  return issues;
+};
+
+/**
+ * A refused word as the refusal names it: with the spelling cspell prefers, or alone when cspell prefers none. For a
+ * typo cspell can prefer a British spelling the check refuses too: that one gives way to its own American side.
+ *
+ * @param {{ suggestionsEx?: object[], text: string }} issue - What cspell reported.
+ * @returns {Promise<string>} The word, and what to write in its place, in the case it was written in.
+ */
+const describe = async (issue) => {
+  const accepted = await Promise.all(
+    preferredFor(issue).map(async (word) => {
+      const issues = await issuesIn(word);
+
+      return issues.length === 0 ? word : issues.flatMap(preferredFor);
+    })
+  );
+  const preferred = [...new Set(accepted.flat())];
+
+  return preferred.length === 0 ? issue.text : `${issue.text} (use ${preferred.join(' or ')})`;
+};
+
+/**
+ * The words cspell does not accept in a part of the message.
+ *
+ * @param {string | null | undefined} text - The part of the message.
+ * @returns {Promise<string[]>} Each word cspell refused, in order, as the refusal names it.
+ * @throws {Error} When the text went unchecked.
+ */
+const misspelled = async (text) => {
+  if (!text) {
+    return [];
+  }
+
+  const issues = await issuesIn(text);
+
+  return Promise.all(issues.map(describe));
 };
 
 /**

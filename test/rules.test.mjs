@@ -1,8 +1,9 @@
-// cspell:ignore chekc qwxzt zorbleflux frobnak colour zorblax gibberishx
+// cspell:ignore chekc qwxzt zorbleflux frobnak colour colours zorblax gibberishx abbort cacelled programm
 import assert from 'node:assert/strict';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { stripVTControlCharacters } from 'node:util';
 
 import { lint, makeConsumer, run } from './helpers.mjs';
 
@@ -29,7 +30,7 @@ const passes = (message) => {
  *
  * @param {string} message - The message.
  * @param {string} rule - The rule's name.
- * @returns {string} What commitlint printed.
+ * @returns {string} What commitlint printed, without the colors it adds in CI.
  */
 const refused = (message, rule) => {
   const { output, passed } = lint(FOLDER, message);
@@ -37,7 +38,7 @@ const refused = (message, rule) => {
   assert.ok(!passed, `${message} passed`);
   assert.ok(output.includes(`[${rule}]`), output);
 
-  return output;
+  return stripVTControlCharacters(output);
 };
 
 /**
@@ -178,6 +179,42 @@ test('a word gets the same verdict from the message check and from cspell checki
 test('code in backticks is skipped in messages but checked in files under the base settings (SPELL-1)', () => {
   passes('fix: read `qwxzt` before the rest\n');
   assert.equal(fileSpells('read `qwxzt` before the rest'), false);
+});
+
+test('a refusal names the spelling to use, in the case written, when cspell prefers one (MSG-1, MSG-2)', () => {
+  assert.ok(refused('fix: fix the colour\n', 'cspell/subject').includes('subject: colour (use color) ['));
+  assert.ok(refused('fix: Colour the line\n', 'cspell/subject').includes('subject: Colour (use Color) ['));
+  assert.ok(refused('fix: abbort the run\n', 'cspell/subject').includes('subject: abbort (use abort or abbot) ['));
+  assert.ok(refused('fix: add the qwxzt\n', 'cspell/subject').includes('subject: qwxzt ['));
+});
+
+test('a refusal never names a spelling the check itself refuses (MSG-1, MSG-2)', () => {
+  assert.ok(refused('fix: handle a cacelled run\n', 'cspell/subject').includes('subject: cacelled (use canceled) ['));
+  assert.ok(refused('fix: Cacelled the run\n', 'cspell/subject').includes('subject: Cacelled (use Canceled) ['));
+  assert.ok(refused('fix: add the programm\n', 'cspell/subject').includes('subject: programm (use program) ['));
+});
+
+test('a listed word passes through ignoreWords, not through the word list, in messages and files (DOC-11)', () => {
+  const config = join(FOLDER, 'cspell.json');
+  const words = join(FOLDER, '.cspell', 'project-words.txt');
+  const savedConfig = readFileSync(config, 'utf8');
+  const savedWords = readFileSync(words, 'utf8');
+
+  try {
+    writeFileSync(words, `${savedWords}colour\n`);
+    refused('fix: fix the colour\n', 'cspell/subject');
+    assert.equal(fileSpells('fix the colour'), false);
+
+    writeFileSync(words, savedWords);
+    writeFileSync(config, JSON.stringify({ ...JSON.parse(savedConfig), ignoreWords: ['colour'] }));
+    passes('fix: fix the colour\n');
+    passes('fix: Colour the line\n');
+    assert.equal(fileSpells('fix the colour'), true);
+    refused('fix: fix the colours\n', 'cspell/subject');
+  } finally {
+    writeFileSync(config, savedConfig);
+    writeFileSync(words, savedWords);
+  }
 });
 
 test("without the consumer's config the commit settings apply alone (RULE-3)", () => {

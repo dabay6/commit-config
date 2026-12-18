@@ -1,9 +1,11 @@
+// cspell:ignore colour mould Titze Geoff Kuenning
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { ROOT } from './helpers.mjs';
+import { must, ROOT } from './helpers.mjs';
 
 /**
  * A file of the repository's.
@@ -37,6 +39,45 @@ test('the README shows each example file exactly as the tests use it (DOC-1, HOO
 test('the README has the section the help link names (RULE-2, DOC-3)', () => {
   assert.ok(README.includes('\n## Fixing a refused message\n'));
   assert.ok(read('index.mjs').includes('#fixing-a-refused-message'));
+});
+
+test('the README says what a refusal names, and how to allow a listed word (DOC-10 to DOC-12)', () => {
+  assert.ok(README.includes('`colour (use color)`'));
+  assert.ok(README.includes('"ignoreWords": ["mould"]'));
+  assert.ok(README.includes('use `ignoreWords` (see [Spelling](#spelling))'));
+});
+
+test("the packed package's README carries the notices of the British list's data (DOC-13, TEST-13)", () => {
+  const folder = mkdtempSync(join(tmpdir(), 'commit-config-pack-'));
+
+  try {
+    // Husky off, as in makeConsumer: npm pack runs `prepare` even with --ignore-scripts.
+    must('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', folder], ROOT, {
+      ...process.env,
+      HUSKY: '0',
+    });
+
+    const tarball = readdirSync(folder).find((name) => {
+      return name.endsWith('.tgz');
+    });
+
+    must('tar', ['-xf', tarball], folder);
+
+    const packed = readFileSync(join(folder, 'package', 'README.md'), 'utf8');
+
+    for (const piece of [
+      'Copyright 2000-2019 by Kevin Atkinson',
+      'Copyright 2016 by Benjamin Titze',
+      'Copyright 1993, Geoff Kuenning',
+      'this permission\nnotice appear in supporting documentation',
+      '5. The name of Geoff Kuenning may not be used',
+      'EVEN IF ADVISED OF THE POSSIBILITY OF\nSUCH DAMAGE.',
+    ]) {
+      assert.ok(packed.includes(piece), piece);
+    }
+  } finally {
+    rmSync(folder, { force: true, recursive: true });
+  }
 });
 
 test('the README covers each topic the spec asks of it (DOC-1 to DOC-4, HOOK-3)', () => {

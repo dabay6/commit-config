@@ -1,5 +1,7 @@
 # @dabay6/commit-config
 
+<!-- cspell:ignore colour mould moulds Geoff Kuenning Titze wordlist -->
+
 Shared commit message rules and American spelling for dabay6 repositories, as one npm package: a
 [commitlint](https://commitlint.js.org/) config, [cspell](https://cspell.org/) settings with a British-to-American
 list, and a command that checks every commit of a pull request in CI.
@@ -21,8 +23,10 @@ A commit message is `type(scope)!: subject`, then an optional body and footer, a
 - **Every body line** is empty or from 4 to 80 characters. Lines starting with `#`, which git writes as comments,
   are skipped, and so is everything from git's scissors line
   (`# ------------------------ >8 ------------------------`) down, which `git commit -v` writes above the diff.
-- **The spelling** of every part is checked in American English. A British spelling is refused, and the
-  refusal names the American one. Text in backticks, links, file paths and commit hashes are not checked.
+- **The spelling** of every part is checked in American English. A word on the package's British
+  list is refused, and the refusal names the American spelling: `colour (use color)`. Any other word cspell does not
+  know, some British spellings among them, is refused by name, with the spelling to use only when cspell prefers one.
+  Text in backticks, links, file paths and commit hashes are not checked.
 - **Not checked at all:** merge commits, `fixup!`, `squash!` and `amend!` commits, git's own `Revert "…"`
   messages, and commits Dependabot makes, known by their `Signed-off-by: dependabot[bot] <support@github.com>`
   line.
@@ -76,6 +80,16 @@ Write `cspell.json` at the root, importing the package's base settings, with the
 `.cspell/project-words.txt` holds one word a line. A word added there passes both in commit messages and in the
 repository's own spell check of its files, if it runs one (`cspell --no-progress .`).
 
+A word on the British list is not allowed that way: cspell refuses it even when the word list holds it. When such a
+word is right for the repository, such as a tool's name or a stored value that cannot change, add it to
+`ignoreWords` in `cspell.json`, beside the settings above:
+
+```json
+"ignoreWords": ["mould"]
+```
+
+That allows it in messages and in files, in any case, and in that exact form only: `moulds` needs an entry of its own.
+
 The package exports two settings files:
 
 - `@dabay6/commit-config/cspell-base.json`: English, the British list and the word `commitlint`. This is the one a
@@ -125,7 +139,7 @@ beside the .NET SDK.
   "private": true,
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
-    "@dabay6/commit-config": "1.0.0"
+    "@dabay6/commit-config": "1.1.0"
   }
 }
 ```
@@ -222,8 +236,10 @@ Rewrite the message so it follows the rule the refusal names:
 
 When the spell check refuses a word that is right for the repository, such as a tool's or a library's name, add
 it on a line of its own to the word list the repository's `cspell.json` names (`.cspell/project-words.txt` in the
-setup above), and commit that with the change. A British spelling is never added: use the American one the
-refusal names.
+setup above), and commit that with the change.
+
+When the refusal names an American spelling to use, use it. The word list does not allow a word on the British list;
+for one that is right for the repository as it is, use `ignoreWords` (see [Spelling](#spelling)).
 
 ## Moving onto the package
 
@@ -256,7 +272,7 @@ Releases follow what they can refuse:
 - **Minor:** a new British spelling on the list, and a minor or patch update of `cspell-lib`. **A minor release
   can refuse text that passed before,** in messages and in files: a new British spelling, or a change in cspell's
   dictionaries or its fixes. The fix is the spelling the refusal asks for, or, for a word that belongs to the
-  repository, its word list.
+  repository, its word list, or `ignoreWords` when the word is on the British list (see [Spelling](#spelling)).
 - **Patch:** fixes that refuse nothing new, and updates that change no result.
 
 Pin the exact version and let Dependabot move it in a pull request. That pull request's CI shows new findings in
@@ -277,3 +293,65 @@ commits fine, start the IDE from a terminal, or add Node to the system path.
 ## License
 
 [MIT](LICENSE)
+
+### The British list's data
+
+Most of the British list was selected and changed from VarCon, version 2020.12.07, the spelling-variant data in
+[en-wl/wordlist](https://github.com/en-wl/wordlist). VarCon's notices:
+
+```text
+Copyright 2000-2019 by Kevin Atkinson
+
+Permission to use, copy, modify, distribute and sell this array, the
+associated software, and its documentation for any purpose is hereby
+granted without fee, provided that the above copyright notice appears
+in all copies and that both that copyright notice and this permission
+notice appear in supporting documentation. Kevin Atkinson makes no
+representations about the suitability of this array for any
+purpose. It is provided "as is" without express or implied warranty.
+
+Copyright 2016 by Benjamin Titze
+
+Permission to use, copy, modify, distribute and sell this array, the
+associated software, and its documentation for any purpose is hereby
+granted without fee, provided that the above copyright notice appears
+in all copies and that both that copyright notice and this permission
+notice appear in supporting documentation. Benjamin Titze makes no
+representations about the suitability of this array for any
+purpose. It is provided "as is" without express or implied warranty.
+
+Since the original words lists come from the Ispell distribution:
+
+Copyright 1993, Geoff Kuenning, Granada Hills, CA
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. All modifications to the source code must be clearly marked as
+   such.  Binary redistributions based on modified source code
+   must be clearly marked as modified versions in the documentation
+   and/or other materials provided with the distribution.
+(clause 4 removed with permission from Geoff Kuenning)
+5. The name of Geoff Kuenning may not be used to endorse or promote
+   products derived from this software without specific prior
+   written permission.
+
+THIS SOFTWARE IS PROVIDED BY GEOFF KUENNING AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL GEOFF KUENNING OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+```
