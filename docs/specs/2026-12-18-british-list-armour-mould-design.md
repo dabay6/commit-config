@@ -50,8 +50,8 @@ A longer list makes the last two matter more, so the owner wants all three in on
   words](#the-words) describes, stay off the list: 252 that only the British write and 57 that Americans sometimes write
   too. They can come in a later minor release.
 - **Suggestions for British spellings cspell already refuses.** cspell does not know `organise`, `behaviour` or
-  `defence`, so each is refused today as an unknown word, with no American spelling named. It stays that way (session's
-  call): there are about 12,900 such forms, and none of them gets through.
+  `defence`, so each is refused today as an unknown word, with no American spelling named. It stays that way (owner):
+  there are about 12,900 such forms, and none of them gets through.
 - **Fixing the owner's other repositories.** bricklog and yakshaver are two that have yet to move onto this package,
   each in a work item of its own. bricklog's `colour` is cleaned up when bricklog moves onto the package. yakshaver has
   907 uses of `enrolment`, some of them a stored data value and names of types and modules, so changing them is a
@@ -218,7 +218,7 @@ and MSG-1 shows those too.
 - **Listing the common British spellings cspell already refuses,** so that `behaviour` names `behavior`. About 1,765
   forms at level 50 or below, 902 of them at 35 or below, and 1,233 of the 1,765 are the regular `-ise` to `-ize` kind.
   They cannot newly refuse a word, except where a repository has put one in its own word list. Left out of 1.1.0
-  (session's call, to be confirmed by the owner before approval): nothing gets through without them, and they would make
+  (session's proposal, the owner's decision): nothing gets through without them, and they would make
   the list about three times longer again. They can come in a later minor release.
 - **Turning on cspell's full suggestions in messages,** so `organise` gets one too. Rejected (session's call): it offers
   "organism" and "organist" before "organize".
