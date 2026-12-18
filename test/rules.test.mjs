@@ -1,6 +1,6 @@
 // cspell:ignore chekc qwxzt zorbleflux frobnak colour zorblax gibberishx
 import assert from 'node:assert/strict';
-import { renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
@@ -192,5 +192,35 @@ test("without the consumer's config the commit settings apply alone (RULE-3)", (
     refused('fix: add the zorblax check\n', 'cspell/subject');
   } finally {
     renameSync(parked, config);
+  }
+});
+
+test("a message is refused when the consumer's cspell config cannot be loaded (RULE-3)", () => {
+  const config = join(FOLDER, 'cspell.json');
+  const saved = readFileSync(config, 'utf8');
+
+  writeFileSync(config, '{ not json');
+
+  try {
+    const output = refused('fix: add the missing check\n', 'cspell/subject');
+
+    assert.ok(output.includes('The spell check could not load the cspell config'), output);
+  } finally {
+    writeFileSync(config, saved);
+  }
+});
+
+test("a message is refused when the consumer's cspell config skips it (RULE-3)", () => {
+  const config = join(FOLDER, 'cspell.json');
+  const saved = readFileSync(config, 'utf8');
+
+  writeFileSync(config, JSON.stringify({ ...JSON.parse(saved), ignorePaths: ['COMMIT_EDITMSG'] }));
+
+  try {
+    const output = refused('fix: add the missing check\n', 'cspell/subject');
+
+    assert.ok(output.includes("The repository's cspell config skips the commit message"), output);
+  } finally {
+    writeFileSync(config, saved);
   }
 });

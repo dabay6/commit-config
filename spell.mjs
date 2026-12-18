@@ -55,6 +55,8 @@ const loadContext = () => {
  *
  * @param {string | null | undefined} text - The part of the message.
  * @returns {Promise<string[]>} Each word cspell refused, in order.
+ * @throws {Error} When cspell could not load the config, or the consumer's config skips the message, so the text
+ * went unchecked.
  */
 const misspelled = async (text) => {
   if (!text) {
@@ -62,11 +64,19 @@ const misspelled = async (text) => {
   }
 
   const { folder, settings, stop } = await loadContext();
-  const { issues } = await spellCheckDocument(
+  const { checked, errors, issues } = await spellCheckDocument(
     { languageId: 'plaintext', text, uri: pathToFileURL(join(folder, MESSAGE_NAME)).href },
     { generateSuggestions: false, stopConfigSearchAt: [stop] },
     settings
   );
+
+  if (errors?.length) {
+    throw new Error(`The spell check could not load the cspell config: ${errors[0].message}`);
+  }
+
+  if (!checked) {
+    throw new Error("The repository's cspell config skips the commit message, so the spell check could not check it");
+  }
 
   return issues.map((issue) => {
     return issue.text;
@@ -81,7 +91,13 @@ const misspelled = async (text) => {
  */
 const rule = (part) => {
   return async (parsed) => {
-    const words = await misspelled(parsed[part]);
+    let words;
+
+    try {
+      words = await misspelled(parsed[part]);
+    } catch (error) {
+      return [false, error.message];
+    }
 
     return words.length === 0 ? [true] : [false, `Spelling error found in ${part}: ${words.join(', ')}`];
   };
