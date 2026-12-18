@@ -44,10 +44,11 @@ export const run = (command, args, cwd, env = process.env) => {
  * @param {string} command - The command.
  * @param {string[]} args - Its arguments.
  * @param {string} cwd - The folder it runs in.
+ * @param {NodeJS.ProcessEnv} [env] - Its environment.
  * @returns {string} What it printed.
  */
-export const must = (command, args, cwd) => {
-  const ran = run(command, args, cwd);
+export const must = (command, args, cwd, env = process.env) => {
+  const ran = run(command, args, cwd, env);
 
   if (ran.status !== 0) {
     throw new Error(`${command} ${args.join(' ')} failed in ${cwd}:\n${ran.output}`);
@@ -76,7 +77,12 @@ export const devVersion = (name) => {
 export const makeConsumer = (extra = []) => {
   const folder = mkdtempSync(join(tmpdir(), 'commit-config-consumer-'));
 
-  must('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', folder], ROOT);
+  // npm pack runs `prepare` even with --ignore-scripts, and the test files pack at once: with husky on, they would
+  // all write the repository's .husky/_ together, which fails on Windows (EBUSY).
+  must('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', folder], ROOT, {
+    ...process.env,
+    HUSKY: '0',
+  });
 
   const tarball = readdirSync(folder).find((name) => {
     return name.endsWith('.tgz');
