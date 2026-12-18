@@ -14,19 +14,17 @@ Nothing else in the package changes, and it gains no dependency.
 ## The words
 
 All 701 candidates (LIST-1) were judged twice: by the session, and by a fresh reader who had the rules and the proposed
-American spellings but none of the session's decisions (REVIEW-1, REVIEW-2). 508 go on, 122 stay off and
-71 are doubtful. With the 55 existing entries, the list has 563. A disagreement between the two is doubtful.
+American spellings but none of the session's decisions (REVIEW-1, REVIEW-2). They agreed that 508 go on and
+122 stay off. The other 71 were doubtful, nearly all because the two disagreed, and the owner decided them: 17
+on, 54 off. So 525 words go on, and with the 55 existing entries the list has 580.
 
-### Doubtful: the owner decides
+### Doubtful: decided by the owner
 
-Each of these stays off unless the owner says otherwise before approving this plan (REVIEW-3). One the owner wants goes
-into Task 2's list, and the plan is submitted again.
-
-The session recommends "on" for a word whose other form is already on the list or that Americans seldom write, and "off"
-for the rest. `moulding` and `mouldings` are not here, though the reader would leave them off: LIST-5 puts every form of
+The owner decided each of these on 2026-12-18 (REVIEW-3). `kerb` and `queueing` are the two that LIST-5 names and that
+stay off. `moulding` and `mouldings` are not here, though the reader would leave them off: LIST-5 puts every form of
 `mould` on.
 
-| Word | American | Recommended | Why it is doubtful |
+| Word | American | Decision | Why it is doubtful |
 |---|---|---|---|
 | `abridgement` | `abridgment` | Off | commonly written by Americans alongside the form without e |
 | `abridgements` | `abridgments` | Off | commonly written by Americans alongside the form without e |
@@ -149,28 +147,26 @@ for the rest. `moulding` and `mouldings` are not here, though the reader would l
 
 ### On
 
-Every other candidate: the entries of Task 2's `cspell-base.json` that are not among today's 55. Their American sides are
+The entries of Task 2's `cspell-base.json` that are not among today's 55. Their American sides are
 VarCon's, except `empanelled`, whose American spelling is `empaneled`, the word itself, not VarCon's `impaneled`.
 
 ### What the repositories hold
 
 The candidates were searched for on 2026-12-18 in the nine repositories' files and commit messages, on each default
 branch (LIST-4), and each word found was read. Three were correct uses: `adaptor` in FluentValidation's
-`ChildValidatorAdaptor` (Dabay6.Libraries), `macintosh` in browser names (bricklog), and `oversized`. They are off, as is
-`onwards`. The rest are British spellings to fix, or to allow with `ignoreWords`, when each repository moves onto the
+`ChildValidatorAdaptor` (Dabay6.Libraries), `macintosh` in browser names (bricklog), and `oversized`. They are off, as are
+`onwards`, `queueing` and `sizeable`, which the search also found. The rest are British spellings to fix, or to allow with `ignoreWords`, when each repository moves onto the
 package:
 
-- **yakshaver:** `enrolment` (about 780 lines), `enrols` (51), `tunnelled` (8), `queueing` (6), `honouring` (2),
+- **yakshaver:** `enrolment` (about 780 lines), `enrols` (51), `tunnelled` (8), `honouring` (2),
   `equalled`, `relabelling`.
-- **bricklog:** `greyed` (41), `centring` (8), `queueing` (7), `honouring` (4), `unlabelled` (4), `dialling` (3), `greys`
+- **bricklog:** `greyed` (41), `centring` (8), `honouring` (4), `unlabelled` (4), `dialling` (3), `greys`
   (2), `rigour` (2), `catalogues`, `tunnelled`, and `savour` in a saved reply from Brickset, which is data, not prose.
 - **brick-part-data:** `moulds` (2), and `mould` (2) in an LDraw part's own name, which is right as it is: that
   repository allows it.
-- **Dabay6.Libraries:** `honouring` (5), `queueing` (2), `funnelling` (2), `unlabelled`.
-- **yakshaver-pack:** `queueing` (5), `enrolment`. **brick-design-core:** `centring`. **eslint-config:** `sizeable`.
-  **yak-analyzer:** `unlabelled`, in a spec. **biome-config:** none.
-
-A doubtful word counts here only if the owner puts it on the list.
+- **Dabay6.Libraries:** `honouring` (5), `funnelling` (2), `unlabelled`.
+- **yakshaver-pack:** `enrolment`. **brick-design-core:** `centring`.
+  **yak-analyzer:** `unlabelled`, in a spec. **eslint-config** and **biome-config:** none.
 
 ## Global constraints
 
@@ -331,7 +327,7 @@ Expected: the hook accepts the message.
 
 **Interfaces:**
 - Consumes: the decisions under "The words".
-- Produces: `cspell-base.json`'s `flagWords`, 563 entries.
+- Produces: `cspell-base.json`'s `flagWords`, 580 entries.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -436,6 +432,7 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "abetter->abettor",
     "abetters->abettors",
     "acknowledgement->acknowledgment",
+    "acknowledgements->acknowledgments",
     "aerofoil->airfoil",
     "aerofoils->airfoils",
     "ageing->aging",
@@ -504,6 +501,9 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "carollers->carolers",
     "carolling->caroling",
     "catalogue->catalog",
+    "catalogued->cataloged",
+    "catalogues->catalogs",
+    "cataloguing->cataloging",
     "caviare->caviar",
     "caviares->caviars",
     "cavilled->caviled",
@@ -550,6 +550,7 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "cosily->cozily",
     "cosiness->coziness",
     "cosy->cozy",
+    "councillor->councilor",
     "counselled->counseled",
     "counselling->counseling",
     "counsellor->counselor",
@@ -678,6 +679,7 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "greying->graying",
     "greyish->grayish",
     "greyness->grayness",
+    "greys->grays",
     "grovelled->groveled",
     "grovelling->groveling",
     "gruelled->grueled",
@@ -732,6 +734,8 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "lasagnes->lasagnas",
     "learnt->learned",
     "levelled->leveled",
+    "leveller->leveler",
+    "levellers->levelers",
     "levelling->leveling",
     "libelled->libeled",
     "libeller->libeler",
@@ -762,6 +766,7 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "mitres->miters",
     "mitring->mitering",
     "modelled->modeled",
+    "modeller->modeler",
     "modellers->modelers",
     "modelling->modeling",
     "mollusc->mollusk",
@@ -782,6 +787,10 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "moulted->molted",
     "moulting->molting",
     "moults->molts",
+    "moustache->mustache",
+    "moustaches->mustaches",
+    "moveable->movable",
+    "moveables->movables",
     "nitre->niter",
     "nitres->niters",
     "odour->odor",
@@ -824,6 +833,7 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "pyorrhoea->pyorrhea",
     "quarrelled->quarreled",
     "quarrelling->quarreling",
+    "racoon->raccoon",
     "racoons->raccoons",
     "rancour->rancor",
     "rancours->rancors",
@@ -853,6 +863,7 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "sabred->sabered",
     "sabring->sabering",
     "saltpetre->saltpeter",
+    "saviour->savior",
     "saviours->saviors",
     "savour->savor",
     "savoured->savored",
@@ -927,6 +938,7 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "teazle->teasel",
     "teazles->teasels",
     "theatre->theater",
+    "theatres->theaters",
     "theorising->theorizing",
     "thraldom->thralldom",
     "tinselled->tinseled",
@@ -938,6 +950,7 @@ Expected: the `armour` and `mould` test fails; the others pass on today's 55 ent
     "towelling->toweling",
     "trammelled->trammeled",
     "trammelling->trammeling",
+    "tranquillity->tranquility",
     "tranquillize->tranquilize",
     "tranquillized->tranquilized",
     "tranquillizer->tranquilizer",
@@ -1008,7 +1021,7 @@ Expected: every test passes, and lint finds nothing.
 
 ```sh
 git add cspell-base.json test/list.test.mjs
-git commit -m "feat: refuse 508 more everyday British spellings"
+git commit -m "feat: refuse 525 more everyday British spellings"
 ```
 
 Expected: the hook accepts the message.
