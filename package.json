@@ -1,6 +1,6 @@
 {
   "name": "@dabay6/commit-config",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Shared commitlint and cspell config for dabay6 repositories: Conventional Commits rules, American spelling, and a pull request commit check.",
   "keywords": [
     "commitlint",
