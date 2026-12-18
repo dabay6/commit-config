@@ -178,6 +178,11 @@ dotnet husky install
 The task runs `node` with commitlint's own script, not `node_modules/.bin/commitlint`, which on Windows is a
 `.cmd` file that needs a shell.
 
+## How long a check takes
+
+Each commit waits for the check: about 1.3 seconds a commit through husky, measured over ten commits on a Linux
+machine, and about the same through Husky.Net, whose task took 1.3 seconds there.
+
 ## The CI check
 
 The hook does not run where it is not installed, after `git commit --no-verify`, or for a commit made on GitHub's
