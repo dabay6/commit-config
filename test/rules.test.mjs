@@ -1,4 +1,4 @@
-// cspell:ignore chekc qwxzt zorbleflux frobnak colour colours zorblax gibberishx abbort
+// cspell:ignore chekc qwxzt zorbleflux frobnak colour colours zorblax gibberishx abbort cacelled programm
 import assert from 'node:assert/strict';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -185,6 +185,12 @@ test('a refusal names the spelling to use, in the case written, when cspell pref
   assert.ok(refused('fix: Colour the line\n', 'cspell/subject').includes('subject: Colour (use Color) ['));
   assert.ok(refused('fix: abbort the run\n', 'cspell/subject').includes('subject: abbort (use abort or abbot) ['));
   assert.ok(refused('fix: add the qwxzt\n', 'cspell/subject').includes('subject: qwxzt ['));
+});
+
+test('a refusal never names a spelling the check itself refuses (MSG-1, MSG-2)', () => {
+  assert.ok(refused('fix: handle a cacelled run\n', 'cspell/subject').includes('subject: cacelled (use canceled) ['));
+  assert.ok(refused('fix: Cacelled the run\n', 'cspell/subject').includes('subject: Cacelled (use Canceled) ['));
+  assert.ok(refused('fix: add the programm\n', 'cspell/subject').includes('subject: programm (use program) ['));
 });
 
 test('a listed word passes through ignoreWords, not through the word list, in messages and files (DOC-11)', () => {
