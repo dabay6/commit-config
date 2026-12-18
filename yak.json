@@ -1,0 +1,5 @@
+{
+  "project": {
+    "carry": ["/.husky/_/", "!/node_modules/"]
+  }
+}
