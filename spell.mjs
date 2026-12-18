@@ -51,10 +51,30 @@ const loadContext = () => {
 };
 
 /**
+ * A refused word as the refusal names it: with the spelling cspell prefers, such as a British-list entry's American
+ * side, or alone when cspell prefers none.
+ *
+ * @param {{ suggestionsEx?: { isPreferred?: boolean, word: string, wordAdjustedToMatchCase?: string }[], text: string }} issue -
+ * What cspell reported.
+ * @returns {string} The word, and what to write in its place, in the case it was written in.
+ */
+const describe = ({ suggestionsEx = [], text }) => {
+  const preferred = suggestionsEx
+    .filter(({ isPreferred }) => {
+      return isPreferred;
+    })
+    .map(({ word, wordAdjustedToMatchCase }) => {
+      return wordAdjustedToMatchCase ?? word;
+    });
+
+  return preferred.length === 0 ? text : `${text} (use ${preferred.join(' or ')})`;
+};
+
+/**
  * The words cspell does not accept in a text, with the commit settings merged under the consumer's own config.
  *
  * @param {string | null | undefined} text - The part of the message.
- * @returns {Promise<string[]>} Each word cspell refused, in order.
+ * @returns {Promise<string[]>} Each word cspell refused, in order, as the refusal names it.
  * @throws {Error} When cspell could not load the config, or the consumer's config skips the message, so the text
  * went unchecked.
  */
@@ -78,9 +98,7 @@ const misspelled = async (text) => {
     throw new Error("The repository's cspell config skips the commit message, so the spell check could not check it");
   }
 
-  return issues.map((issue) => {
-    return issue.text;
-  });
+  return issues.map(describe);
 };
 
 /**
