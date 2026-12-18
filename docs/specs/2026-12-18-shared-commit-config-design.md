@@ -99,7 +99,7 @@ Terms:
   the CI check is the backstop there.)
 - A commit hook that needs the network (fetching a word list or a package at commit time).
 - A minor or patch release that refuses messages for any reason other than a new British-list
-  entry.
+  entry or a minor or patch `cspell-lib` update (owner, REL-2a).
 - The repository's commit-only spelling ignores (code in backticks, URLs, paths, hashes) weakening a
   consumer's spell check of its own files.
 
@@ -272,12 +272,14 @@ Terms:
   choice.
 - **REL-2** The version policy (owner): a release that can refuse a message that passed before (a
   new rule, a tighter limit, a narrower range in the CI check) is major; a new British-list entry is
-  minor; loosening and fixes are minor or patch. Commits say which with their type and `!`, so
+  minor; loosening and fixes are minor or patch, except a fix that tightens one of the package's
+  own rules, which is major (owner). Commits say which with their type and `!`, so
   release-please picks the version.
-- **REL-2a** Updating a pinned dependency follows the same policy (session's call): a
+- **REL-2a** Updating a pinned dependency follows the same policy: a
   `@commitlint/config-conventional` update that tightens a rule the package keeps is major, one
-  that loosens it minor, and any other a patch; a `cspell-lib` update is minor, like a British-list entry, since its
-  dictionaries can change which words pass, and the README says so with DOC-2. The tests run on
+  that loosens it minor, and any other a patch (session's call); a major `cspell-lib` update is
+  major, and a minor or patch one is minor, like a British-list entry, since its dictionaries and
+  fixes (word splitting, ignores, config merging) can change which words pass (owner). The tests run on
   every dependency update; they catch a changed result only for the words and messages their
   cases hold, not every word. Dependabot's own commits are `chore(deps)`, which release-please does
   not release; when an update should ship, a following commit of the right type (`fix(deps):` for
@@ -305,8 +307,10 @@ Terms:
   the commitlint config, the cspell config (SPELL-2), the hook for husky and for Husky.Net
   (HOOK-1 to HOOK-3), the CI line (CHECK-1), the rules (RULE-1) in plain words, and the version
   policy (REL-2).
-- **DOC-2** The README says that a minor release with a new British-list entry can refuse text
-  that passed before, in messages and in files, and that the fix is the American spelling (owner).
+- **DOC-2** The README says that a minor release can refuse text that passed before, in messages
+  and in files, from a new British-list entry (the fix is the American spelling) or from a
+  `cspell-lib` update's dictionaries and fixes (the fix is the spelling cspell asks for, or the
+  word in the repository's list) (owner).
 - **DOC-3** The README has a section on fixing a refused message: amend the message
   (`git commit --amend` for the last commit, an interactive rebase for older ones), and, for a word
   that belongs to the project, add it to the word list the repository's `cspell.json` names. Its
