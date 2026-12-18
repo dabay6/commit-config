@@ -32,7 +32,11 @@
     "./cspell-commit.json": "./cspell-commit.json",
     "./package.json": "./package.json"
   },
+  "bin": {
+    "dabay6-commit-check": "bin/dabay6-commit-check.mjs"
+  },
   "files": [
+    "bin",
     "index.mjs",
     "plugin.mjs",
     "spell.mjs",
