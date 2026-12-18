@@ -17,8 +17,7 @@
   "packages": {
     ".": {
       "release-type": "node",
-      "package-name": "@dabay6/commit-config",
-      "release-as": "1.0.0"
+      "package-name": "@dabay6/commit-config"
     }
   }
 }

@@ -38,12 +38,19 @@ registry, a user `.npmrc` maps `@dabay6` elsewhere: remove that line for the pub
 
     npm publish
 
+With a passkey and no one-time codes, run `npm login --auth-type=web` and `npm publish --auth-type=web` in a terminal
+of your own, and approve each in the browser. npm then reviews the new package: its page shows 1.0.0 as `Validating`
+beside a `0.0.0-stage` placeholder, and 1.0.0 can be installed once that review ends. Don't publish again meanwhile.
+
 This one version has no provenance, since it is not published from CI.
 
 ## 5. Turn on trusted publishing
 
-On npmjs, in the package's settings, add a trusted publisher: GitHub Actions, repository `dabay6/commit-config`,
-workflow `release.yml`, environment left empty. Then set the repository variable `NPM_PUBLISH` to `true`.
+Do this just before the next release is merged, not sooner: a new trusted publisher has to complete its first publish
+within 2 days, or npm drops it. On npmjs, in the package's settings, add a trusted publisher: GitHub Actions,
+repository `dabay6/commit-config`, workflow `release.yml`, environment left empty. Under its allowed actions, allow
+`npm publish`, which the workflow runs: a new trusted publisher allows only `npm stage publish` by default. Then set
+the repository variable `NPM_PUBLISH` to `true`.
 
 ## 6. Drop the first release's pin
 
