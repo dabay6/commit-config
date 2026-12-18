@@ -79,8 +79,8 @@ in yak-analyzer after REL-1a. MOVE-5 was done when the spec was approved.
 
 **Files:** `package.json`, `index.mjs`, `plugin.mjs`, `spell.mjs`, `cspell-base.json`, `cspell-commit.json`,
 `examples/commitlint.config.mjs`, `examples/consumer-cspell.json`, `test/helpers.mjs`, `test/rules.test.mjs`,
-`biome.json`, `eslint.config.mjs`, `cspell.json`, `.cspell/project-words.txt`, `.gitignore`, `LICENSE`, `package-lock.json`
-(generated)
+`cspell.json`, `.cspell/project-words.txt`, `package-lock.json` (generated). The lint setup (`biome.json`,
+`eslint.config.mjs`, `tsconfig.json`, `.gitignore`, `LICENSE`) is already on `main`, from pull request #1.
 
 **Interfaces:**
 - Consumes: yak-analyzer's `commit-config/index.mjs`, `plugin.mjs`, `cspell-settings.json` and
@@ -129,7 +129,7 @@ export const IDENTITY = [
 export const run = (command, args, cwd, env = process.env) => {
   const ran = spawnSync(command, args, { cwd, encoding: 'utf8', env, shell: WINDOWS && command === 'npm' });
 
-  return { status: ran.status, output: `${ran.stdout}${ran.stderr}` };
+  return { output: `${ran.stdout}${ran.stderr}`, status: ran.status };
 };
 
 /**
@@ -156,7 +156,9 @@ export const must = (command, args, cwd) => {
  * @param {string} name - The package's name.
  * @returns {string} The name and the version the package pins.
  */
-export const devVersion = (name) => `${name}@${PACKAGE.devDependencies[name]}`;
+export const devVersion = (name) => {
+  return `${name}@${PACKAGE.devDependencies[name]}`;
+};
 
 /**
  * Makes a scratch consumer, as the README sets one up: the package packed and installed from its tarball with
@@ -170,7 +172,9 @@ export const makeConsumer = (extra = []) => {
 
   must('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', folder], ROOT);
 
-  const tarball = readdirSync(folder).find((name) => name.endsWith('.tgz'));
+  const tarball = readdirSync(folder).find((name) => {
+    return name.endsWith('.tgz');
+  });
 
   writeFileSync(join(folder, 'package.json'), `${JSON.stringify({ private: true }, null, 2)}\n`);
   must(
@@ -208,9 +212,13 @@ export const lint = (folder, message) => {
 
   writeFileSync(file, message);
 
-  const ran = run(process.execPath, [join(folder, 'node_modules', '@commitlint', 'cli', 'cli.js'), '--edit', file], folder);
+  const ran = run(
+    process.execPath,
+    [join(folder, 'node_modules', '@commitlint', 'cli', 'cli.js'), '--edit', file],
+    folder
+  );
 
-  return { passed: ran.status === 0, output: ran.output };
+  return { output: ran.output, passed: ran.status === 0 };
 };
 ```
 
@@ -226,7 +234,9 @@ import { lint, makeConsumer, run } from './helpers.mjs';
 /** A scratch consumer with the package installed from its tarball and an `extends`-only config (TEST-1, TEST-2). */
 const FOLDER = makeConsumer();
 
-after(() => rmSync(FOLDER, { recursive: true, force: true }));
+after(() => {
+  return rmSync(FOLDER, { force: true, recursive: true });
+});
 
 /**
  * Asserts a message passes.
@@ -234,7 +244,7 @@ after(() => rmSync(FOLDER, { recursive: true, force: true }));
  * @param {string} message - The message.
  */
 const passes = (message) => {
-  const { passed, output } = lint(FOLDER, message);
+  const { output, passed } = lint(FOLDER, message);
 
   assert.ok(passed, output);
 };
@@ -247,7 +257,7 @@ const passes = (message) => {
  * @returns {string} What commitlint printed.
  */
 const refused = (message, rule) => {
-  const { passed, output } = lint(FOLDER, message);
+  const { output, passed } = lint(FOLDER, message);
 
   assert.ok(!passed, `${message} passed`);
   assert.ok(output.includes(`[${rule}]`), output);
@@ -359,7 +369,10 @@ test("merge commits and Dependabot's commits are not checked (RULE-1)", () => {
   ].join('\n');
 
   passes(dependabot);
-  assert.equal(lint(FOLDER, dependabot.replace('Signed-off-by: dependabot[bot] <support@github.com>\n', '')).passed, false);
+  assert.equal(
+    lint(FOLDER, dependabot.replace('Signed-off-by: dependabot[bot] <support@github.com>\n', '')).passed,
+    false
+  );
 });
 
 test("a refusal names the rule and its limit, the body-line rule the line and length, and the package's help link (RULE-2)", () => {
@@ -539,9 +552,13 @@ const HELP = 'https://github.com/dabay6/commit-config#fixing-a-refused-message';
 const config = {
   extends: ['@commitlint/config-conventional'],
   helpUrl: HELP,
+  ignores: [
+    (message) => {
+      return DEPENDABOT.test(message);
+    },
+  ],
   // commitlint keeps one plugin object, so the spell check's rules and the body-line rule go in together.
   plugins: [{ rules: { ...spell.rules, ...local.rules } }],
-  ignores: [(message) => DEPENDABOT.test(message)],
   rules: {
     'body-line-length': [2, 'always', [4, 80]],
     'cspell/body': [2, 'always'],
@@ -580,8 +597,12 @@ const writtenLines = (raw) => {
 
   return lines
     .slice(1, scissors === -1 ? undefined : scissors)
-    .map((text, index) => ({ number: index + 2, text }))
-    .filter(({ text }) => !text.startsWith('#'));
+    .map((text, index) => {
+      return { number: index + 2, text };
+    })
+    .filter(({ text }) => {
+      return !text.startsWith('#');
+    });
 };
 
 /**
@@ -605,7 +626,9 @@ const outOfRange = (text, [least, most]) => {
  */
 const bodyLineLength = ({ raw = '' }, when = 'always', value = [4, 80]) => {
   const [least, most] = value;
-  const wrong = writtenLines(raw).find(({ text }) => outOfRange(text, value));
+  const wrong = writtenLines(raw).find(({ text }) => {
+    return outOfRange(text, value);
+  });
 
   if (when === 'never') {
     return wrong === undefined ? [false, `a body line must be under ${least} or over ${most} characters`] : [true];
@@ -630,11 +653,10 @@ export default plugin;
 ```
 
 ```js path=spell.mjs
+import { readSettings, spellCheckDocument } from 'cspell-lib';
 import { spawnSync } from 'node:child_process';
 import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-
-import { readSettings, spellCheckDocument } from 'cspell-lib';
 
 /** The parts of a message the spell check reads, as commitlint parses them. */
 const PARTS = ['type', 'scope', 'subject', 'header', 'body', 'footer'];
@@ -671,11 +693,13 @@ const loadContext = () => {
   if (context === undefined) {
     const folder = process.cwd();
 
-    context = readSettings(COMMIT_SETTINGS).then((settings) => ({
-      folder,
-      settings,
-      stop: pathToFileURL(`${searchRoot(folder)}${sep}`),
-    }));
+    context = readSettings(COMMIT_SETTINGS).then((settings) => {
+      return {
+        folder,
+        settings,
+        stop: pathToFileURL(`${searchRoot(folder)}${sep}`),
+      };
+    });
   }
 
   return context;
@@ -694,12 +718,14 @@ const misspelled = async (text) => {
 
   const { folder, settings, stop } = await loadContext();
   const { issues } = await spellCheckDocument(
-    { uri: pathToFileURL(join(folder, MESSAGE_NAME)).href, text, languageId: 'plaintext' },
+    { languageId: 'plaintext', text, uri: pathToFileURL(join(folder, MESSAGE_NAME)).href },
     { generateSuggestions: false, stopConfigSearchAt: [stop] },
     settings
   );
 
-  return issues.map((issue) => issue.text);
+  return issues.map((issue) => {
+    return issue.text;
+  });
 };
 
 /**
@@ -708,15 +734,21 @@ const misspelled = async (text) => {
  * @param {string} part - The part, as commitlint parses it.
  * @returns {(parsed: Record<string, string | null>) => Promise<[boolean, string?]>} The rule.
  */
-const rule = (part) => async (parsed) => {
-  const words = await misspelled(parsed[part]);
+const rule = (part) => {
+  return async (parsed) => {
+    const words = await misspelled(parsed[part]);
 
-  return words.length === 0 ? [true] : [false, `Spelling error found in ${part}: ${words.join(', ')}`];
+    return words.length === 0 ? [true] : [false, `Spelling error found in ${part}: ${words.join(', ')}`];
+  };
 };
 
 /** The spell check's rules, `cspell/<part>`, as a commitlint plugin. */
 const plugin = {
-  rules: Object.fromEntries(PARTS.map((part) => [`cspell/${part}`, rule(part)])),
+  rules: Object.fromEntries(
+    PARTS.map((part) => {
+      return [`cspell/${part}`, rule(part)];
+    })
+  ),
 };
 
 export default plugin;
@@ -806,26 +838,6 @@ export default plugin;
 }
 ```
 
-```json path=biome.json
-{
-  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
-  "root": true,
-  "extends": ["@dabay6/biome-config/node"],
-  "vcs": {
-    "clientKind": "git",
-    "enabled": true,
-    "useIgnoreFile": true
-  }
-}
-```
-
-```js path=eslint.config.mjs
-import dabay6 from '@dabay6/eslint-config';
-
-/** The plain-JavaScript preset, with the style rules Biome owns turned off. */
-export default [...dabay6.configs.base, ...dabay6.configs.biomeCompat, { ignores: ['node_modules/**'] }];
-```
-
 ```json path=cspell.json
 {
   "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
@@ -860,35 +872,6 @@ npmjs
 Pugh
 Remel
 toplevel
-```
-
-```text path=.gitignore
-node_modules/
-*.tgz
-```
-
-```text path=LICENSE
-MIT License
-
-Copyright (c) 2026 Remel Pugh
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```
 
 - [ ] **Step 4: Install the development dependencies, which writes the lockfile**
@@ -941,7 +924,9 @@ import { IDENTITY, makeConsumer, must, run } from './helpers.mjs';
 /** A scratch consumer, whose git history the tests build. */
 const FOLDER = makeConsumer();
 
-after(() => rmSync(FOLDER, { recursive: true, force: true }));
+after(() => {
+  return rmSync(FOLDER, { force: true, recursive: true });
+});
 
 /** The CI check as the consumer installs it. */
 const BIN = join(FOLDER, 'node_modules', '@dabay6', 'commit-config', 'bin', 'dabay6-commit-check.mjs');
@@ -952,7 +937,9 @@ const BIN = join(FOLDER, 'node_modules', '@dabay6', 'commit-config', 'bin', 'dab
  * @param {...string} args - git's arguments.
  * @returns {string} What git printed.
  */
-const git = (...args) => must('git', [...IDENTITY, ...args], FOLDER);
+const git = (...args) => {
+  return must('git', [...IDENTITY, ...args], FOLDER);
+};
 
 /**
  * Commits with a message and no change, skipping any hook.
@@ -964,7 +951,9 @@ const commit = (message) => {
 };
 
 /** @returns {string} The commit checked out. */
-const head = () => git('rev-parse', 'HEAD').trim();
+const head = () => {
+  return git('rev-parse', 'HEAD').trim();
+};
 
 /** Points `origin/main` at `main`, as a fetch would. */
 const fetchMain = () => {
@@ -993,7 +982,9 @@ const pullRequest = (base, sha) => {
  * @param {NodeJS.ProcessEnv} [env] - Variables over the test's own.
  * @returns {{ status: number | null, output: string }} Its exit status and output.
  */
-const check = (args, env = {}) => run(process.execPath, [BIN, ...args], FOLDER, { ...process.env, ...env });
+const check = (args, env = {}) => {
+  return run(process.execPath, [BIN, ...args], FOLDER, { ...process.env, ...env });
+};
 
 before(() => {
   commit('Change main before the check, with no type');
@@ -1008,7 +999,7 @@ before(() => {
 });
 
 test("a pull request's own good commits pass; a merge, and commits already on the base, are not checked (CHECK-2)", () => {
-  const { status, output } = check([], pullRequest('main', head()));
+  const { output, status } = check([], pullRequest('main', head()));
 
   assert.equal(status, 0, output);
 });
@@ -1017,7 +1008,7 @@ test('a refused commit fails the check and is named in its output (CHECK-2, CHEC
   commit('Add the thing without a type');
 
   try {
-    const { status, output } = check([], pullRequest('main', head()));
+    const { output, status } = check([], pullRequest('main', head()));
 
     assert.notEqual(status, 0, output);
     assert.ok(output.includes('Add the thing without a type'), output);
@@ -1028,14 +1019,14 @@ test('a refused commit fails the check and is named in its output (CHECK-2, CHEC
 });
 
 test('any other event prints one line naming it and exits 0 (CHECK-3)', () => {
-  const { status, output } = check([], { GITHUB_EVENT_NAME: 'push' });
+  const { output, status } = check([], { GITHUB_EVENT_NAME: 'push' });
 
   assert.equal(status, 0, output);
   assert.ok(output.includes('push'), output);
 });
 
 test('a base branch missing from the checkout fails with one line asking for the whole history (CHECK-5)', () => {
-  const { status, output } = check([], pullRequest('gone', head()));
+  const { output, status } = check([], pullRequest('gone', head()));
 
   assert.equal(status, 1, output);
   assert.ok(output.includes('fetch-depth: 0'), output);
@@ -1046,7 +1037,7 @@ test('a head with no history in common with the base fails the same way (CHECK-5
   commit('fix: start a history of its own');
 
   try {
-    const { status, output } = check([], pullRequest('main', head()));
+    const { output, status } = check([], pullRequest('main', head()));
 
     assert.equal(status, 1, output);
     assert.ok(output.includes('fetch-depth: 0'), output);
@@ -1092,7 +1083,9 @@ const NAME = 'dabay6-commit-check';
  * @param {...string} args - git's arguments.
  * @returns {number | null} git's exit status.
  */
-const git = (...args) => spawnSync('git', args, { stdio: 'ignore' }).status;
+const git = (...args) => {
+  return spawnSync('git', args, { stdio: 'ignore' }).status;
+};
 
 /**
  * The range a GitHub Actions pull request event asks to check: every commit its head has and the base branch,
@@ -1217,8 +1210,8 @@ const FOLDER = makeConsumer([devVersion('husky')]);
 const BARE = mkdtempSync(join(tmpdir(), 'commit-config-bare-'));
 
 after(() => {
-  rmSync(FOLDER, { recursive: true, force: true });
-  rmSync(BARE, { recursive: true, force: true });
+  rmSync(FOLDER, { force: true, recursive: true });
+  rmSync(BARE, { force: true, recursive: true });
 });
 
 /** The test's environment, without the variable that turns husky's hooks off. */
@@ -1233,7 +1226,9 @@ delete ENV.HUSKY;
  * @param {string} message - The message.
  * @returns {{ status: number | null, output: string }} git's exit status and output.
  */
-const commit = (folder, message) => run('git', [...IDENTITY, 'commit', '--allow-empty', '-m', message], folder, ENV);
+const commit = (folder, message) => {
+  return run('git', [...IDENTITY, 'commit', '--allow-empty', '-m', message], folder, ENV);
+};
 
 before(() => {
   must(process.execPath, [join(FOLDER, 'node_modules', 'husky', 'bin.js')], FOLDER);
@@ -1247,13 +1242,13 @@ before(() => {
 });
 
 test("husky's hook lets a good message commit (HOOK-1, TEST-5)", () => {
-  const { status, output } = commit(FOLDER, 'fix: add the missing check');
+  const { output, status } = commit(FOLDER, 'fix: add the missing check');
 
   assert.equal(status, 0, output);
 });
 
 test("husky's hook refuses a bad message, with the rule and the help link (HOOK-1, TEST-5)", () => {
-  const { status, output } = commit(FOLDER, 'Add the missing check');
+  const { output, status } = commit(FOLDER, 'Add the missing check');
 
   assert.notEqual(status, 0, output);
   assert.ok(output.includes('[type-empty]'), output);
@@ -1261,7 +1256,7 @@ test("husky's hook refuses a bad message, with the rule and the help link (HOOK-
 });
 
 test('the hook with nothing installed refuses the commit with one line saying to run npm ci (HOOK-2)', () => {
-  const { status, output } = commit(BARE, 'fix: add the missing check');
+  const { output, status } = commit(BARE, 'fix: add the missing check');
 
   assert.notEqual(status, 0, output);
   assert.ok(output.includes('run `npm ci`'), output);
@@ -1282,33 +1277,31 @@ const HUSKY_NET = '0.9.1';
 /** Whether the .NET SDK is here; CI installs it on Linux and Windows. */
 const DOTNET = run('dotnet', ['--version'], ROOT).status === 0;
 
-test(
-  "Husky.Net's documented hook lets a good message commit and refuses a bad one (HOOK-1, HOOK-3, TEST-5)",
-  { skip: DOTNET ? false : 'the .NET SDK is not installed' },
-  () => {
-    const folder = makeConsumer();
+test("Husky.Net's documented hook lets a good message commit and refuses a bad one (HOOK-1, HOOK-3, TEST-5)", {
+  skip: DOTNET ? false : 'the .NET SDK is not installed',
+}, () => {
+  const folder = makeConsumer();
 
-    try {
-      must('dotnet', ['new', 'tool-manifest'], folder);
-      must('dotnet', ['tool', 'install', 'husky', '--version', HUSKY_NET], folder);
-      must('dotnet', ['husky', 'install'], folder);
-      copyFileSync(join(ROOT, 'examples', 'husky-net', 'task-runner.json'), join(folder, '.husky', 'task-runner.json'));
-      copyFileSync(join(ROOT, 'examples', 'husky-net', 'commit-msg'), join(folder, '.husky', 'commit-msg'));
-      chmodSync(join(folder, '.husky', 'commit-msg'), 0o755);
+  try {
+    must('dotnet', ['new', 'tool-manifest'], folder);
+    must('dotnet', ['tool', 'install', 'husky', '--version', HUSKY_NET], folder);
+    must('dotnet', ['husky', 'install'], folder);
+    copyFileSync(join(ROOT, 'examples', 'husky-net', 'task-runner.json'), join(folder, '.husky', 'task-runner.json'));
+    copyFileSync(join(ROOT, 'examples', 'husky-net', 'commit-msg'), join(folder, '.husky', 'commit-msg'));
+    chmodSync(join(folder, '.husky', 'commit-msg'), 0o755);
 
-      const good = run('git', [...IDENTITY, 'commit', '--allow-empty', '-m', 'fix: add the missing check'], folder);
+    const good = run('git', [...IDENTITY, 'commit', '--allow-empty', '-m', 'fix: add the missing check'], folder);
 
-      assert.equal(good.status, 0, good.output);
+    assert.equal(good.status, 0, good.output);
 
-      const bad = run('git', [...IDENTITY, 'commit', '--allow-empty', '-m', 'Add the missing check'], folder);
+    const bad = run('git', [...IDENTITY, 'commit', '--allow-empty', '-m', 'Add the missing check'], folder);
 
-      assert.notEqual(bad.status, 0, bad.output);
-      assert.ok(bad.output.includes('[type-empty]'), bad.output);
-    } finally {
-      rmSync(folder, { recursive: true, force: true });
-    }
+    assert.notEqual(bad.status, 0, bad.output);
+    assert.ok(bad.output.includes('[type-empty]'), bad.output);
+  } finally {
+    rmSync(folder, { force: true, recursive: true });
   }
-);
+});
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -1415,7 +1408,9 @@ import { ROOT } from './helpers.mjs';
  * @param {string} path - Its path from the root.
  * @returns {string} Its text.
  */
-const read = (path) => readFileSync(join(ROOT, path), 'utf8');
+const read = (path) => {
+  return readFileSync(join(ROOT, path), 'utf8');
+};
 
 /** The README. */
 const README = read('README.md');
@@ -1460,20 +1455,20 @@ test('the README covers each topic the spec asks of it (DOC-1 to DOC-4, HOOK-3)'
 ```
 
 ```yaml path=examples/github-actions/commits.yml
-  commits:
-    name: Commit messages
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npm ci --ignore-scripts
-      - run: npx --no-install dabay6-commit-check
+commits:
+  name: Commit messages
+  if: github.event_name == 'pull_request'
+  runs-on: ubuntu-24.04
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+    - run: npm ci --ignore-scripts
+    - run: npx --no-install dabay6-commit-check
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -1675,20 +1670,20 @@ pull request from GitHub Actions' event and checks each commit its head has that
 the repository's own `commitlint.config.mjs`. Add this job to the workflow's `jobs:`:
 
 ```yaml
-  commits:
-    name: Commit messages
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npm ci --ignore-scripts
-      - run: npx --no-install dabay6-commit-check
+commits:
+  name: Commit messages
+  if: github.event_name == 'pull_request'
+  runs-on: ubuntu-24.04
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+    - run: npm ci --ignore-scripts
+    - run: npx --no-install dabay6-commit-check
 ```
 
 It needs the whole history (`fetch-depth: 0`): without the base branch, or with no history in common, it fails
@@ -1807,7 +1802,9 @@ import { ROOT, run } from './helpers.mjs';
 /** A folder for the message files, outside the repository. */
 const FOLDER = mkdtempSync(join(tmpdir(), 'commit-config-self-'));
 
-after(() => rmSync(FOLDER, { recursive: true, force: true }));
+after(() => {
+  return rmSync(FOLDER, { force: true, recursive: true });
+});
 
 /**
  * Runs this repository's commitlint on a message from its root, as its hook does.
@@ -1822,7 +1819,7 @@ const lint = (message) => {
 
   const ran = run(process.execPath, [join(ROOT, 'node_modules', '@commitlint', 'cli', 'cli.js'), '--edit', file], ROOT);
 
-  return { passed: ran.status === 0, output: ran.output };
+  return { output: ran.output, passed: ran.status === 0 };
 };
 
 test("this repository's commits are checked with the package from the working tree (TEST-6)", () => {
@@ -1938,7 +1935,9 @@ import { ROOT } from './helpers.mjs';
  * @param {string} path - Its path from the root.
  * @returns {string} Its text.
  */
-const read = (path) => readFileSync(join(ROOT, path), 'utf8');
+const read = (path) => {
+  return readFileSync(join(ROOT, path), 'utf8');
+};
 
 /**
  * Asserts a file holds each piece of text.
@@ -1984,7 +1983,7 @@ test('releases publish through trusted publishing behind NPM_PUBLISH, with a tok
   ]);
 });
 
-test("Dependabot moves npm and GitHub Actions pins with chore(deps) commits (REL-3a)", () => {
+test('Dependabot moves npm and GitHub Actions pins with chore(deps) commits (REL-3a)', () => {
   holds('.github/dependabot.yml', ['package-ecosystem: npm', 'package-ecosystem: github-actions', 'prefix: chore']);
 });
 
