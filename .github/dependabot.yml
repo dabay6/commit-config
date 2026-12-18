@@ -1,0 +1,23 @@
+# Pull requests that move each pin, as chore(deps) commits, which release-please does not release by themselves
+# (spec REL-2a, REL-3a).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    # commitlint's packages are released together, so they move in one pull request.
+    groups:
+      commitlint:
+        patterns:
+          - "@commitlint/*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope

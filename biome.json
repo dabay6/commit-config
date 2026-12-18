@@ -2,6 +2,9 @@
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "root": true,
   "extends": ["@dabay6/biome-config/node"],
+  "files": {
+    "includes": ["**", "!docs/specs", "!docs/plans"]
+  },
   "vcs": {
     "clientKind": "git",
     "enabled": true,
