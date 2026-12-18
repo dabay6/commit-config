@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { stripVTControlCharacters } from 'node:util';
 
 import { lint, makeConsumer, run } from './helpers.mjs';
 
@@ -29,7 +30,7 @@ const passes = (message) => {
  *
  * @param {string} message - The message.
  * @param {string} rule - The rule's name.
- * @returns {string} What commitlint printed.
+ * @returns {string} What commitlint printed, without the colors it adds in CI.
  */
 const refused = (message, rule) => {
   const { output, passed } = lint(FOLDER, message);
@@ -37,7 +38,7 @@ const refused = (message, rule) => {
   assert.ok(!passed, `${message} passed`);
   assert.ok(output.includes(`[${rule}]`), output);
 
-  return output;
+  return stripVTControlCharacters(output);
 };
 
 /**
