@@ -47,6 +47,18 @@ test('the README says what a refusal names, and how to allow a listed word (DOC-
   assert.ok(README.includes('use `ignoreWords` (see [Spelling](#spelling))'));
 });
 
+test('the README says what a longer list changes for a repository (DOC-20 to DOC-22, DOC-24, DOC-25)', () => {
+  for (const piece of [
+    'It does not hold every British spelling',
+    'even when the word list already held it',
+    'a plural or a possessive needs an entry of its own',
+    'such as `grayscale`',
+    '"@dabay6/commit-config": "1.2.0"',
+  ]) {
+    assert.ok(README.includes(piece), piece);
+  }
+});
+
 test("the packed package's README carries the notices of the British list's data (DOC-13, TEST-13)", () => {
   const folder = mkdtempSync(join(tmpdir(), 'commit-config-pack-'));
 

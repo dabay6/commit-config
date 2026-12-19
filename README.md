@@ -24,8 +24,9 @@ A commit message is `type(scope)!: subject`, then an optional body and footer, a
   are skipped, and so is everything from git's scissors line
   (`# ------------------------ >8 ------------------------`) down, which `git commit -v` writes above the diff.
 - **The spelling** of every part is checked in American English. A word on the package's British
-  list is refused, and the refusal names the American spelling: `colour (use color)`. Any other word cspell does not
-  know, some British spellings among them, is refused by name, with the spelling to use only when cspell prefers one.
+  list is refused, and the refusal names the American spelling: `colour (use color)`. The list holds most spellings
+  with an "s" where Americans write a "z", and the common ones of other kinds. It does not hold every British spelling:
+  any other word cspell does not know is refused by name, with the spelling to use only when cspell prefers one.
   Text in backticks, links, file paths and commit hashes are not checked.
 - **Not checked at all:** merge commits, `fixup!`, `squash!` and `amend!` commits, git's own `Revert "…"`
   messages, and commits Dependabot makes, known by their `Signed-off-by: dependabot[bot] <support@github.com>`
@@ -80,20 +81,22 @@ Write `cspell.json` at the root, importing the package's base settings, with the
 `.cspell/project-words.txt` holds one word a line. A word added there passes both in commit messages and in the
 repository's own spell check of its files, if it runs one (`cspell --no-progress .`).
 
-A word on the British list is not allowed that way: cspell refuses it even when the word list holds it. When such a
-word is right for the repository, such as a tool's name or a stored value that cannot change, add it to
-`ignoreWords` in `cspell.json`, beside the settings above:
+A word on the British list is not allowed that way: cspell refuses it even when the word list already held it, so an
+update that lists more words can refuse one the repository had allowed. Write the American spelling the refusal names.
+When the word is right for the repository as it is, such as a tool's name or a stored value that cannot change, add it
+to `ignoreWords` in `cspell.json`, beside the settings above:
 
 ```json
 "ignoreWords": ["mould"]
 ```
 
-That allows it in messages and in files, in any case, and in that exact form only: `moulds` needs an entry of its own.
+That allows it in messages and in files, in any case, and in that exact form only:
+a plural or a possessive needs an entry of its own.
 
 The package exports two settings files:
 
-- `@dabay6/commit-config/cspell-base.json`: English, the British list and the word `commitlint`. This is the one a
-  repository's `cspell.json` imports.
+- `@dabay6/commit-config/cspell-base.json`: English, the British list, and some words cspell does not know:
+  `commitlint`, and American spellings such as `grayscale`. This is the one a repository's `cspell.json` imports.
 - `@dabay6/commit-config/cspell-commit.json`: the base, plus the patterns that skip text in backticks, links, paths
   and hashes. Commit messages use it; a repository's files never should, since in files those patterns would hide
   real misspellings.
@@ -139,7 +142,7 @@ beside the .NET SDK.
   "private": true,
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
-    "@dabay6/commit-config": "1.1.0"
+    "@dabay6/commit-config": "1.2.0"
   }
 }
 ```
@@ -194,8 +197,8 @@ The task runs `node` with commitlint's own script, not `node_modules/.bin/commit
 
 ## How long a check takes
 
-Each commit waits for the check: about 1.3 seconds a commit through husky, measured over ten commits on a Linux
-machine, and about the same through Husky.Net, whose task took 1.3 seconds there.
+Each commit waits for the check: about 1.8 seconds a commit through husky, the median of twenty commits on a Linux
+machine that was busy with other work.
 
 ## The CI check
 
