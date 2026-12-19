@@ -1,4 +1,5 @@
 // cspell:ignore chekc qwxzt zorbleflux frobnak colour colours zorblax gibberishx abbort cacelled programm
+// cspell:ignore Behaviour's
 import assert from 'node:assert/strict';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -186,6 +187,13 @@ test('a refusal names the spelling to use, in the case written, when cspell pref
   assert.ok(refused('fix: Colour the line\n', 'cspell/subject').includes('subject: Colour (use Color) ['));
   assert.ok(refused('fix: abbort the run\n', 'cspell/subject').includes('subject: abbort (use abort or abbot) ['));
   assert.ok(refused('fix: add the qwxzt\n', 'cspell/subject').includes('subject: qwxzt ['));
+});
+
+test('a possessive names its American spelling, and an American word cspell does not know passes (TEST-23)', () => {
+  const output = refused("fix: check the Behaviour's name\n", 'cspell/subject');
+
+  assert.ok(output.includes("subject: Behaviour's (use Behavior's) ["));
+  passes('fix: save the image in grayscale\n');
 });
 
 test('a refusal never names a spelling the check itself refuses (MSG-1, MSG-2)', () => {

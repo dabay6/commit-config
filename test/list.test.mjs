@@ -1,4 +1,6 @@
-// cspell:ignore armour mould moulded mise
+// cspell:ignore armour mould moulded mise paralyses apprise prise misadvise blowsy analyser prising previse surprisal
+// cspell:ignore normalise serialise serialiser memoise tranquillise americanise neighbour licence greyscale travelling
+// cspell:ignore behaviour behaviour's colour's defence offence colourful underutilise
 import { readSettings, spellCheckDocument } from 'cspell-lib';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,8 +26,48 @@ const BRITISH = PAIRS.map(([british]) => {
   return british;
 });
 
-/** Correct words that must never be on the list; the last three were wrong catches when it was first drafted. */
-const CORRECT = ['dialogue', 'disc', 'axe', 'analogue', 'oversized', 'reprised', 'prev', 'ren', 'mise'];
+/** Correct words that must never be on the list; `prev`, `ren` and `mise` were wrong catches when it was first drafted. */
+const CORRECT = [
+  'dialogue',
+  'disc',
+  'axe',
+  'analogue',
+  'oversized',
+  'reprised',
+  'prev',
+  'ren',
+  'mise',
+  'analyses',
+  'paralyses',
+  'apprise',
+  'prise',
+  'misadvise',
+  'blowsy',
+];
+
+/** Words that must stay off the list though cspell does not know them: correct words, and a browser API's name. */
+const UNLISTED = ['analyser', 'prising', 'previse', 'surprisal'];
+
+/** A sample of the words cspell refuses by itself, which are listed so that the refusal names the American spelling. */
+const NAMED = [
+  'americanise->americanize',
+  'behaviour->behavior',
+  "behaviour's->behavior's",
+  "colour's->color's",
+  'colourful->colorful',
+  'defence->defense',
+  'greyscale->grayscale',
+  'licence->license',
+  'memoise->memoize',
+  'neighbour->neighbor',
+  'normalise->normalize',
+  'offence->offense',
+  'serialise->serialize',
+  'serialiser->serializer',
+  'tranquillise->tranquilize',
+  'travelling->traveling',
+  'underutilise->underutilize',
+];
 
 /**
  * The words of a list that the package's base settings refuse.
@@ -48,12 +90,24 @@ const refusedOf = async (words) => {
   });
 };
 
-test('every entry is british->american in lower case, once, in alphabetical order (LIST-6, LIST-7, TEST-10)', () => {
+test('every entry is british->american in lower case, once, in alphabetical order (LIST-6, WORD-7, TEST-20)', () => {
   for (const entry of ENTRIES) {
-    assert.match(entry, /^[a-z]+->[a-z]+$/);
+    assert.match(entry, /^[a-z]+(?<possessive>'s)?->[a-z]+\k<possessive>$/);
   }
 
   assert.deepEqual(BRITISH, [...new Set(BRITISH)].sort());
+});
+
+test('every possessive stands beside the entry it belongs to (WORD-4, TEST-20)', () => {
+  const possessives = ENTRIES.filter((entry) => {
+    return entry.includes("'s");
+  });
+
+  assert.notEqual(possessives.length, 0);
+
+  for (const entry of possessives) {
+    assert.ok(ENTRIES.includes(entry.replaceAll("'s", '')), entry);
+  }
 });
 
 test('every British form is refused, and every American spelling passes (TEST-10)', async () => {
@@ -71,9 +125,15 @@ test('armour and mould are on the list, with their other forms (LIST-5)', () => 
   }
 });
 
-test('correct words are off the list and pass (TEST-11)', async () => {
+test('words cspell refuses by itself are listed with their American spelling (WORD-1 to WORD-5, TEST-22)', () => {
+  for (const entry of NAMED) {
+    assert.ok(ENTRIES.includes(entry), entry);
+  }
+});
+
+test('correct words are off the list, and those cspell knows pass (TEST-11, TEST-21)', async () => {
   assert.deepEqual(
-    CORRECT.filter((word) => {
+    [...CORRECT, ...UNLISTED].filter((word) => {
       return BRITISH.includes(word);
     }),
     []
