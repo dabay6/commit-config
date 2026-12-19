@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/dabay6/commit-config/compare/commit-config-v1.1.0...commit-config-v1.2.0) (2026-12-19)
+
+
+### Features
+
+* refuse 3,701 more British spellings by their American name ([056e7d1](https://github.com/dabay6/commit-config/commit/056e7d1486f4b7a292f50512f7c822d54f229416))
+* refuse 3,701 more British spellings by their American name ([af55b55](https://github.com/dabay6/commit-config/commit/af55b5574b6ebc4f7272c9612b8de982d30de783))
+
+
+### Bug Fixes
+
+* suggest empaneling, to match the entry for empaneled ([0b9d98a](https://github.com/dabay6/commit-config/commit/0b9d98a973281303da1a5973661ead021c669cd4))
+
 ## [1.1.0](https://github.com/dabay6/commit-config/compare/commit-config-v1.0.0...commit-config-v1.1.0) (2026-12-18)
 
 
