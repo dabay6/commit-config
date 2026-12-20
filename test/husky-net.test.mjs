@@ -32,6 +32,14 @@ test("Husky.Net's documented hook lets a good message commit and refuses a bad o
 
     assert.notEqual(bad.status, 0, bad.output);
     assert.ok(bad.output.includes('[type-empty]'), bad.output);
+
+    // A new worktree has the hook but not the files `dotnet husky install` generates.
+    rmSync(join(folder, '.husky', '_'), { force: true, recursive: true });
+
+    const notSetUp = run('git', [...IDENTITY, 'commit', '--allow-empty', '-m', 'fix: add the missing check'], folder);
+
+    assert.notEqual(notSetUp.status, 0, notSetUp.output);
+    assert.ok(notSetUp.output.includes('Husky.Net is not set up in this checkout'), notSetUp.output);
   } finally {
     rmSync(folder, { force: true, recursive: true });
   }
