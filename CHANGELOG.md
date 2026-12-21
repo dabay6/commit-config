@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2](https://github.com/dabay6/commit-config/compare/commit-config-v1.2.1...commit-config-v1.2.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* name what a new Husky.Net worktree needs, so copy the hook again ([055d267](https://github.com/dabay6/commit-config/commit/055d267697991519ce29d94e4a7bc9a54bcc628a))
+* say truthfully what the hook does before it is set up ([4aa02da](https://github.com/dabay6/commit-config/commit/4aa02da039515601c96aef8bbf1e0a25ce203101))
+
 ## [1.2.1](https://github.com/dabay6/commit-config/compare/commit-config-v1.2.0...commit-config-v1.2.1) (2026-12-20)
 
 
