@@ -59,6 +59,19 @@ test('the README says what a longer list changes for a repository (DOC-20 to DOC
   }
 });
 
+test('the README says what happens before the hook is set up (DOC-30 to DOC-33, TEST-32)', () => {
+  for (const piece of [
+    'run `npm ci` yourself in every clone and every worktree',
+    'accepts any message with no warning',
+    'in each clone and each worktree',
+    'copies it again',
+  ]) {
+    assert.ok(README.includes(piece), piece);
+  }
+
+  assert.ok(!README.includes('the hook refuses every commit with that one line'));
+});
+
 test("the packed package's README carries the notices of the British list's data (DOC-13, TEST-13)", () => {
   const folder = mkdtempSync(join(tmpdir(), 'commit-config-pack-'));
 

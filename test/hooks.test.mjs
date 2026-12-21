@@ -9,7 +9,7 @@ import { devVersion, IDENTITY, makeConsumer, must, ROOT, run } from './helpers.m
 /** A scratch consumer with husky installed, as a JavaScript repository has it. */
 const FOLDER = makeConsumer([devVersion('husky')]);
 
-/** A repository with the hook but nothing installed, as a fresh clone is. */
+/** A repository whose hook is set up but whose `node_modules` is missing, as after it is deleted. */
 const BARE = mkdtempSync(join(tmpdir(), 'commit-config-bare-'));
 
 /** A repository with the Husky.Net hook but no `.husky/_`, as a new worktree of a set-up repository is. */
@@ -80,7 +80,7 @@ test("Husky.Net's hook with no `.husky/_` refuses the commit with one line namin
   assert.ok(!output.includes('No such file or directory'), output);
 });
 
-test('the hook with nothing installed refuses the commit with one line saying to run npm ci (HOOK-2)', () => {
+test('the hook with no node_modules refuses the commit with one line saying to run npm ci (HOOK-2, TEST-30)', () => {
   const { output, status } = commit(BARE, 'fix: add the missing check');
 
   assert.notEqual(status, 0, output);

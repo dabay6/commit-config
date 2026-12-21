@@ -111,9 +111,9 @@ through [husky](https://typicode.github.io/husky/): add `husky` to the developme
 `"prepare": "husky"` to the scripts, and this as `.husky/commit-msg`:
 
 ```sh
-# commit-msg, run by husky: @dabay6/commit-config checks the message being written. Where the tools are not
-# installed it refuses the commit, never letting it through unchecked, and never runs npx, which could fetch a
-# package.
+# commit-msg, run by husky: @dabay6/commit-config checks the message being written. git runs it only where husky is
+# set up (see "The hook" in the package's README); where it runs but the tools are missing, it refuses the commit with
+# one line, never letting it through unchecked. It never runs npx, which could fetch a package.
 if ! command -v node >/dev/null 2>&1; then
   echo "Node is needed to check this commit's message: install Node, then commit again." >&2
   exit 1
@@ -127,7 +127,22 @@ fi
 node node_modules/@commitlint/cli/cli.js --edit "$1"
 ```
 
-In a fresh clone, until `npm ci` has run, the hook refuses every commit with that one line.
+git runs the hook only where husky has set it up, and husky does that in its `prepare` script, which `npm ci` runs. So
+run `npm ci` yourself in every clone and every worktree, before the first commit there. Until then git has no hook to
+run, and accepts any message with no warning:
+
+- **In a fresh clone,** neither git's `core.hooksPath` setting nor husky's `.husky/_` folder, which git ignores, exists
+  yet.
+- **In a new worktree,** a second checkout made with `git worktree add`, the setting is there, since every checkout of
+  a repository shares it, but the folder is written only where `npm ci` runs.
+- **Where scripts are off,** with `npm ci --ignore-scripts`, npm's `ignore-scripts` setting or `HUSKY=0`, husky sets
+  nothing up. A commit made with `HUSKY=0` also skips the hook where it is set up.
+
+Nothing on the machine checks such a commit. [The CI check](#the-ci-check) catches it in a pull request, where the
+repository has added that job; a commit pushed straight to a branch is not checked.
+
+Where the hook is set up but Node is not on the path, or `node_modules` holds no commitlint (as after it is deleted),
+the hook refuses the commit with one line saying what to install.
 
 ### .NET repositories, with Husky.Net
 
@@ -190,13 +205,22 @@ fi
 dotnet husky run --name commit-message --args "$1"
 ```
 
-**Last,** on each machine, in each clone, install both:
+**Last,** on each machine, in each clone and each worktree, install both before the first commit there:
 
 ```sh
 npm ci
 dotnet tool restore
 dotnet husky install
 ```
+
+Until then, a fresh clone accepts any message unchecked, as with husky. A checkout without `.husky/_` in a repository
+where Husky.Net is set up in another checkout, most often a new worktree, refuses every commit with one line naming
+these three commands. Where Husky.Net is set up in no checkout, a new worktree accepts any message, as a fresh clone
+does. A commit made with `HUSKY=0` or `HUSKY=false` skips the hook where it is set up.
+
+A repository that copied `.husky/commit-msg` from an earlier version of this README copies it again: in a new
+worktree the earlier hook refuses with the shell's "No such file or directory", without saying what to run. The hooks
+are not in the package, so updating the package does not bring the new one.
 
 The task runs `node` with commitlint's own script, not `node_modules/.bin/commitlint`, which on Windows is a
 `.cmd` file that needs a shell.
