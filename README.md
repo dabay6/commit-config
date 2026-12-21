@@ -167,10 +167,16 @@ task that runs commitlint with `node`. Husky.Net passes it the message file as `
 
 ```sh
 #!/bin/sh
+# commit-msg, run by Husky.Net: @dabay6/commit-config checks the message being written. git runs it only where
+# Husky.Net is set up (see "The hook" in the package's README); where it runs but the tools are missing, it refuses the
+# commit with one line, never letting it through unchecked.
+if [ ! -f "$(dirname "$0")/_/husky.sh" ]; then
+  echo "Husky.Net is not set up in this checkout: run \`npm ci\`, \`dotnet tool restore\` and \`dotnet husky install\` in its top folder, then commit again." >&2
+  exit 1
+fi
+
 . "$(dirname "$0")/_/husky.sh"
 
-# commit-msg, run by Husky.Net: @dabay6/commit-config checks the message being written. Where the tools are not
-# installed it refuses the commit, never letting it through unchecked.
 if ! command -v node >/dev/null 2>&1; then
   echo "Node is needed to check this commit's message: install Node, then commit again." >&2
   exit 1
