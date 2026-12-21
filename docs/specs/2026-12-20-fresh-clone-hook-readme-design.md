@@ -68,6 +68,8 @@ installed it refuses the commit, never letting it through unchecked". That is tr
   that (session's call, from the brainstorm).
 - A command that reports whether the hook is installed. The README names what to run, and the CI check is the backstop.
 - Rewriting the 1.0 spec or its dated plan.
+- Work items for Dabay6.Libraries and bricklog (owner): neither has copied the Husky.Net hook yet, and each copies what
+  the README shows when its move onto the package is carried out.
 
 **Anti-goals,** failures even if it technically works:
 
@@ -163,6 +165,11 @@ installed it refuses the commit, never letting it through unchecked". That is tr
     commits, as DOC-30 and DOC-32 say.
 
 ## Alternatives considered
+
+- **Shipping the hook in the package,** with each repository keeping a stub that calls it. Dropped by the owner. The
+  checks this work is about could not move: they must run where `node_modules` is missing, so they stay in the
+  repository's own copy. Only the few lines that run commitlint could move, and they have not changed since 1.0; it
+  would also reverse the 1.0 spec's HOOK-1.
 
 - **Sourcing `husky.sh` only when it exists, or dropping that line,** so the hook runs in a new worktree without
   `dotnet husky install`. Rejected (session's call): the hook would still need `dotnet tool restore` and would fail with
