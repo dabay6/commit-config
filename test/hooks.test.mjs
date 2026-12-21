@@ -9,12 +9,16 @@ import { devVersion, IDENTITY, makeConsumer, must, ROOT, run } from './helpers.m
 /** A scratch consumer with husky installed, as a JavaScript repository has it. */
 const FOLDER = makeConsumer([devVersion('husky')]);
 
-/** A repository with the hook but nothing installed, as a fresh clone is. */
+/** A repository whose hook is set up but whose `node_modules` is missing, as after it is deleted. */
 const BARE = mkdtempSync(join(tmpdir(), 'commit-config-bare-'));
+
+/** A repository with the Husky.Net hook but no `.husky/_`, as a new worktree of a set-up repository is. */
+const NET_BARE = mkdtempSync(join(tmpdir(), 'commit-config-net-bare-'));
 
 after(() => {
   rmSync(FOLDER, { force: true, recursive: true });
   rmSync(BARE, { force: true, recursive: true });
+  rmSync(NET_BARE, { force: true, recursive: true });
 });
 
 /** The test's environment, without the variable that turns husky's hooks off. */
@@ -46,6 +50,12 @@ before(() => {
   );
   chmodSync(join(BARE, 'hooks', 'commit-msg'), 0o755);
   must('git', ['config', 'core.hooksPath', 'hooks'], BARE);
+
+  must('git', ['init', '--quiet', '--initial-branch', 'main'], NET_BARE);
+  mkdirSync(join(NET_BARE, '.husky'));
+  copyFileSync(join(ROOT, 'examples', 'husky-net', 'commit-msg'), join(NET_BARE, '.husky', 'commit-msg'));
+  chmodSync(join(NET_BARE, '.husky', 'commit-msg'), 0o755);
+  must('git', ['config', 'core.hooksPath', '.husky'], NET_BARE);
 });
 
 test("husky's hook lets a good message commit (HOOK-1, TEST-5)", () => {
@@ -62,7 +72,15 @@ test("husky's hook refuses a bad message, with the rule and the help link (HOOK-
   assert.ok(output.includes('#fixing-a-refused-message'), output);
 });
 
-test('the hook with nothing installed refuses the commit with one line saying to run npm ci (HOOK-2)', () => {
+test("Husky.Net's hook with no `.husky/_` refuses the commit with one line naming the setup (HOOK-30, TEST-31)", () => {
+  const { output, status } = commit(NET_BARE, 'fix: add the missing check');
+
+  assert.notEqual(status, 0, output);
+  assert.ok(output.includes('`dotnet husky install`'), output);
+  assert.ok(!output.includes('No such file or directory'), output);
+});
+
+test('the hook with no node_modules refuses the commit with one line saying to run npm ci (HOOK-2, TEST-30)', () => {
   const { output, status } = commit(BARE, 'fix: add the missing check');
 
   assert.notEqual(status, 0, output);
