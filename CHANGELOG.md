@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/dabay6/commit-config/compare/commit-config-v1.2.0...commit-config-v1.2.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* say what to run when Husky.Net is not set up ([5b06bf4](https://github.com/dabay6/commit-config/commit/5b06bf49ef630a8e0f61f7db6e8f9db60fb6f99f))
+* say what to run when Husky.Net is not set up ([b0eb673](https://github.com/dabay6/commit-config/commit/b0eb673bbb2d47f0a273ef0972114c9a4524245a))
+
 ## [1.2.0](https://github.com/dabay6/commit-config/compare/commit-config-v1.1.0...commit-config-v1.2.0) (2026-12-19)
 
 
