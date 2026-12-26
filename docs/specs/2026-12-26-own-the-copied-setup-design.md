@@ -58,7 +58,7 @@ settings file.
 **Anti-goals,** failures even if it technically works:
 
 - A repository that has to edit a file the package wrote.
-- A Dependabot pull request for a minor or patch release that fails until someone runs a command.
+- A Dependabot pull request for a minor or patch release that fails because the setup is out of date.
 - A setup step that a session has to work out from prose.
 
 ## Overview
@@ -148,9 +148,11 @@ The package has one command, `dabay6-commit-config`:
 - **SET-6** Every setting has a default, so a settings file written for an older version stays right when an option is
   added.
 - **SET-7** Every command that reads the settings refuses a file with an unknown setting, a wrong type, a dictionary cspell
-  does not have (cspell itself says nothing about one), or a word in `words` that is on the British list while
-  `allowBritish` is `false`. The message names the file, the setting and what to do, such as `commit-config.jsonc:
-  "colour" in "words" is on the British list: write "color", or move it to "britishWords".`
+  does not have (cspell itself says nothing about one). The message names the file, the setting and what is accepted,
+  such as `commit-config.jsonc: "allowBritsh" is not a setting: did you mean "allowBritish"?`
+- **SET-7a** A word in `words` that is on the British list is no error in the file, and is not allowed by it either: it is
+  refused where it is used, as today. So a release that adds a word to the list cannot make a settings file invalid and
+  stop every commit.
 - **SET-8** Only this file changes a verdict. The package's commands do not read any other cspell or commitlint config in
   the repository. cspell's own comments inside a file, such as `cspell:ignore`, keep working.
 
@@ -159,27 +161,31 @@ The package has one command, `dabay6-commit-config`:
 - **SPELL-50** What a file may contain is decided in one place: code that turns the settings file and the package's base
   settings into cspell settings. `staged`, `check` and `cspell.config.mjs` all use it, and the message check adds its
   patterns for code, links, paths and hashes to it, as today. Tried 2026-12-26 on copies of three repositories, the
-  largest among them: cspell run with such a config, and the package's code, checked and refused the same files.
+  largest among them: cspell run with such a config, and the package's code, checked and refused the same files. This is about what files
+  contain; cspell itself does not check their paths (SPELL-58).
 - **SPELL-51** `allowBritish: false` is what the package does today: the British list is refused, with the American
   spelling named.
-- **SPELL-52** `allowBritish: true` accepts British spellings in messages and in files, and still refuses words no
-  dictionary knows. It needs three things together: no British list, cspell's British dictionary beside the American
-  one, and every word of the British list allowed. Tried 2026-12-26 on the list's 4,281 words: with only the list
-  removed 3,513 are still refused, with the dictionary added 538 are, and with all three none is.
+- **SPELL-52** `allowBritish: true` accepts British spellings in messages and in files: every word of the British list, and
+  every word of cspell's British dictionary. It still refuses words no dictionary knows. Removing the list is not enough.
+  Tried 2026-12-26 on its 4,281 words: with only the list removed 3,513 are still refused, with cspell's British
+  dictionary added 538 are, and with the list's own words allowed as well none is.
 - **SPELL-53** A word in `britishWords` is allowed in any case and in that exact form, as `ignoreWords` works today. It
   replaces the use of `ignoreWords`.
 - **SPELL-54** These are always skipped: anything under `node_modules`, lockfiles (`package-lock.json`,
   `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `Cargo.lock`, `uv.lock`, `poetry.lock`), `CHANGELOG.md`,
-  `.gitignore`, `*.DotSettings`, all of them in any folder, and the settings file itself. Binary files are skipped too: a
-  file with a zero byte in its first 8,000 bytes, which is how git tells.
-- **SPELL-55** These are always allowed, since other projects own them: LDraw's names (LDraw is a file format for brick
-  models) `!COLOUR`, `Main_Colour`, `Edge_Colour` and `Physical_Colour`, in those exact forms; calls of `cancelled()`, as
+  `.gitignore`, `*.DotSettings`, all of them in any folder, and the settings file itself. Files that git treats as binary
+  are skipped too.
+- **SPELL-55** These are always allowed, since other projects own them and several repositories met them: the names
+  `!COLOUR`, `Main_Colour`, `Edge_Colour` and `Physical_Colour`, in those exact forms, from LDraw, a file format for
+  brick models that three of the six repositories use (session's call: always, not an option); calls of `cancelled()`, as
   in GitHub workflows, and of `is_cancelled()`; and GitHub's status value `'cancelled'` in single quotes.
 - **SPELL-56** Attribute values in Vue templates are checked. cspell skips them by default, which one repository found and
   the package never fixed.
 - **SPELL-57** Every place a word is refused is reported. cspell stops at five for each word by default.
-- **SPELL-58** The path of each file checked is spell-checked too, with the settings that apply to that file. A refused one
-  is reported as the file's name, not as a line in it.
+- **SPELL-58** The path of each file checked is spell-checked too, with the settings that apply to that file, so an
+  exception can allow a word in one path. A refused one is reported as the file's name, not as a line in it. One
+  repository does this today, because the owner found a British spelling in a file name there; every repository gets it
+  (session's call). Tried 2026-12-26 on all six: five words in two of them are refused, one of them British.
 - **SPELL-59** A refusal in a file is one line: `path:line:column: word`, with ` (use color)` when cspell prefers a
   spelling. After the last one comes how to fix it: the American spelling, or, for a name or a term, `words` in
   `commit-config.jsonc`.
@@ -221,8 +227,8 @@ The package has one command, `dabay6-commit-config`:
   `husky`. When it holds something else, setup leaves it and prints what to add. When git does not ignore
   `node_modules`, it adds `node_modules/` to `.gitignore`. It changes no other file.
 - **SETUP-6** It ends with what is left for a person, each only when it applies:
-  - files and dependencies that are no longer used and can be deleted: `.husky/`, commitlint and cspell configs,
-    `.cspell/`, and `husky`, `@commitlint/cli` and `cspell` in `package.json`. It never deletes them itself;
+  - where there is an old cspell or commitlint config or a `.husky/` folder, a link to the README's "Moving onto the
+    package" (DOC-51). It deletes nothing itself;
   - the CI steps (CI-50), when no file in `.github/workflows/` runs `dabay6-commit-config check`;
   - always, one line: the job that runs the check must be a required check on the default branch.
 
@@ -263,9 +269,9 @@ The package has one command, `dabay6-commit-config`:
 ### This repository
 
 - **SELF-1** This repository uses its own setup: a `commit-config.jsonc`, the written files, and `check` in CI, in place
-  of `.husky/`, `commitlint.config.mjs`, `cspell.json`, `.cspell/` and the `commits` job. Here the package is the
-  repository itself, so its hooks start the command from the working tree; that path is their only difference, and
-  `setup` and `check` know it.
+  of `.husky/`, `commitlint.config.mjs`, `cspell.json`, `.cspell/` and the `commits` job. The hooks start the package from
+  `node_modules/@dabay6/commit-config/`, so here `prepare` first links that folder to the repository's root. The written
+  files are then the ones every repository has, and the package holds no special case for this one.
 - **SELF-2** husky, the .NET setup in CI, and the examples and tests of the husky and Husky.Net hooks go (owner: drop
   both).
 - **SELF-3** The tests install the packed package in scratch repositories, on Linux and Windows, as today. They cover at
@@ -276,7 +282,7 @@ The package has one command, `dabay6-commit-config`:
   - a new worktree refusing until `npm ci`, and hooks that say what to run when Node or the package is missing;
   - each refusal of SET-7, `allowBritish` both ways, and an exception that applies only in its files;
   - `check` on a pull request, a push and a range, and each part of it failing;
-  - the same verdicts from `check` and from cspell run with `cspell.config.mjs`;
+  - the same verdicts on what files contain from `check` and from cspell run with `cspell.config.mjs`;
   - a repository that has another version of commitlint itself.
 
 ### Documentation
@@ -297,6 +303,9 @@ The package has one command, `dabay6-commit-config`:
   | the `spell` script, and the CI steps that ran it or `dabay6-commit-check` | the one CI step |
   | Dependabot's exceptions for commitlint and cspell | nothing |
 
+  After it comes what to delete once `check` passes: `.husky/`, `.cspell/`, the cspell and commitlint configs, and
+  `husky`, `@commitlint/cli` and `cspell` in `package.json`; in a .NET repository, Husky.Net as well.
+
 - **DOC-52** The README gives the time a commit takes with both hooks, measured as today's figure was.
 
 ### Release
@@ -304,8 +313,9 @@ The package has one command, `dabay6-commit-config`:
 - **REL-50** This is released as 2.0.0, since every repository has to change its setup to take it (session's call, from the
   version policy).
 - **REL-51** The version policy gets two lines. **Major** also covers a release that changes a written file, or needs a
-  change to a settings file or a CI step. So a minor or patch update never needs `setup`, and Dependabot's pull requests
-  for one pass by themselves. The policy for `cspell-lib` and the commitlint packages also covers `cspell` and
+  change to a settings file or a CI step. So a minor or patch update never needs `setup`, and never fails the setup part
+  of `check` (CI-51). A minor one can still refuse text, as today: a newly listed British spelling, or a change in
+  cspell's dictionaries. Since `check` reads every file, that now shows in the update's own pull request. The policy for `cspell-lib` and the commitlint packages also covers `cspell` and
   `@commitlint/cli`, and Dependabot moves `cspell` and `cspell-lib` here together.
 - **LIVE-50** The live check, the steps a person follows to see the change working, runs in a scratch folder with its own
   home folder, on the packed package:
@@ -340,6 +350,11 @@ The package has one command, `dabay6-commit-config`:
   workflow, which would then no longer be what the package wrote.
 - **Keep husky and Husky.Net behind an option.** Rejected (owner): they only run this package's check, and two runners
   mean two hook texts and two sets of steps. What is given up: a person's own husky startup file is no longer read.
+- **Point `core.hooksPath` at a folder inside the installed package.** No hook files in the repository, so nothing to
+  write or compare. Rejected (session's call): in a new worktree that folder is missing until `npm ci`, and git then
+  accepts any commit without a word. With the hooks in the repository, that worktree refuses (HOOK-55).
+- **Leave the hooks' text in the README, as decided on 2026-12-20,** when the owner dropped a stub that calls the package.
+  Reversed here: that was about one message in one hook; since then four repositories have been found with four texts.
 - **Turn the hooks on from an install script of the package.** No `prepare` line would be needed. Rejected (session's
   call): changing a repository's git settings from a dependency's install script is a surprise, and many turn such
   scripts off.
