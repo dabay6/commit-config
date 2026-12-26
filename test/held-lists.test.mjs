@@ -1,12 +1,13 @@
 // cspell:ignore monkeyc
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
 import { cspell } from '#lib/cspell-lib.mjs';
-import { CONFIG_FILES } from '#lib/old-setup.mjs';
+import { CONFIG_FILES, otherConfigs } from '#lib/old-setup.mjs';
 
 /** The dictionaries that come with cspell, which a settings file may name: losing one is a major release. */
 const DICTIONARIES = [
@@ -186,6 +187,18 @@ test("cspell's dictionaries are the ones held here (SELF-3, REL-51)", async () =
 
 test('the config files check refuses are the ones held here (SELF-3, REL-51)', () => {
   assert.deepEqual([...CONFIG_FILES].sort(), CONFIGS);
+});
+
+test('a config is named once where names of another case are the same file, as on Windows (CI-51)', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'commit-config-case-'));
+
+  try {
+    writeFileSync(join(folder, 'cspell.json'), '{}');
+    writeFileSync(join(folder, 'cSpell.json'), '{}');
+    assert.equal(otherConfigs(folder, '{}').length, 1);
+  } finally {
+    rmSync(folder, { force: true, recursive: true });
+  }
 });
 
 test("commitlint's own list of config files is all refused (CI-51)", () => {
