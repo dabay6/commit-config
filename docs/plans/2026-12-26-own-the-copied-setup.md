@@ -89,15 +89,15 @@ come from it. Two dependencies are added; the lockfile's edits are what npm wrot
 
 **Files:**
 
-- Create: `test/settings.test.mjs`, `settings.schema.json`, `lib/git.mjs`, `lib/settings.mjs`
+- Create: `test/settings.test.mjs`, `settings.schema.json`, `lib/git.mjs`, `lib/text-of.mjs`, `lib/settings.mjs`
 - Modify: `package.json`, `package-lock.json`
 
 **Interfaces:**
 
 - Consumes: nothing.
 - Produces: `parseSettings(text)` and `readSettings(root, staged)`, which give every setting or throw a `SettingsError`;
-  `hasUnstagedSettings(root)`; `SETTINGS_FILE`; `STAGED`, the variable Task 4 uses. From `lib/git.mjs`: `git`,
-  `gitBytes` and `rootOf`.
+  `hasUnstagedSettings(root)`; `SETTINGS_FILE`; `STAGED`, the variable Task 4 uses. `textOf(root, path)`. From
+  `lib/git.mjs`: `git`, `gitBytes` and `rootOf`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -327,13 +327,36 @@ export const rootOf = (folder) => {
 };
 ```
 
-```js path=lib/settings.mjs
-import { Ajv } from 'ajv';
-import { parse, printParseErrorCode } from 'jsonc-parser';
+```js path=lib/text-of.mjs
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+/**
+ * A file's text on disk.
+ *
+ * @param {string} root - The repository's root.
+ * @param {string} path - The file's path from the root.
+ * @returns {string | undefined} The text, or nothing when there is no such file.
+ */
+export const textOf = (root, path) => {
+  try {
+    return readFileSync(join(root, path), 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return undefined;
+    }
+
+    throw error;
+  }
+};
+```
+
+```js path=lib/settings.mjs
+import { Ajv } from 'ajv';
+import { parse, printParseErrorCode } from 'jsonc-parser';
+
 import { git } from '#lib/git.mjs';
+import { textOf } from '#lib/text-of.mjs';
 import schema from '#root/settings.schema.json' with { type: 'json' };
 
 /** The one file a repository edits. */
@@ -345,6 +368,8 @@ export const STAGED = 'DABAY6_COMMIT_CONFIG_STAGED';
 /** A settings file no command can use: what is wrong with it, one line each. */
 export class SettingsError extends Error {
   /**
+   * Puts the problems together as the error's message.
+   *
    * @param {string[]} problems - What is wrong.
    * @param {ErrorOptions} [options] - What caused it.
    */
@@ -459,24 +484,6 @@ export const parseSettings = (text) => {
 };
 
 /**
- * The settings file's text on disk.
- *
- * @param {string} root - The repository's root.
- * @returns {string | undefined} The text, or nothing when there is no such file.
- */
-const onDisk = (root) => {
-  try {
-    return readFileSync(join(root, SETTINGS_FILE), 'utf8');
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return undefined;
-    }
-
-    throw error;
-  }
-};
-
-/**
  * The settings file's text in git's index, which holds what the commit being made will.
  *
  * @param {string} root - The repository's root.
@@ -495,7 +502,7 @@ const inIndex = (root) => {
  * @throws {SettingsError} When there is no settings file, or it is wrong.
  */
 export const readSettings = (root, staged = false) => {
-  const text = (staged ? inIndex(root) : undefined) ?? onDisk(root);
+  const text = (staged ? inIndex(root) : undefined) ?? textOf(root, SETTINGS_FILE);
 
   if (text === undefined) {
     throw new SettingsError([
@@ -1388,10 +1395,10 @@ cspell's dictionaries and the config files `check` refuses, so that an update th
 
 **Interfaces:**
 
-- Consumes: `git`, `rootOf`, `SETTINGS_FILE` and `SettingsError` from Task 1; `cspell` from Task 2.
-- Produces: the command `dabay6-commit-config`; `main(args)`; `WRITTEN_FILES`, `HOOKS`, `HOOKS_FOLDER`, `isCurrent` and
-  `textOf`; `otherConfigs` and `CONFIG_FILES`; `hooksPath` and `turnsHooksOn`. `lib/main.mjs` already names the
-  `message`, `staged` and `check` commands, whose code Tasks 4 and 5 bring; each is loaded only when it is run.
+- Consumes: `git`, `rootOf`, `textOf`, `SETTINGS_FILE` and `SettingsError` from Task 1; `cspell` from Task 2.
+- Produces: the command `dabay6-commit-config`; `main(args)`; `WRITTEN_FILES`, `HOOKS`, `HOOKS_FOLDER` and `isCurrent`;
+  `otherConfigs` and `CONFIG_FILES`; `hooksPath` and `turnsHooksOn`. `lib/main.mjs` already names the `message`,
+  `staged` and `check` commands, whose code Tasks 4 and 5 bring; each is loaded only when it is run.
 - For the tests: `install`, `makeConsumer`, `command`, `configure`, `lint` and `cspell` in `test/helpers.mjs`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -2094,6 +2101,8 @@ const USAGE = `Usage: ${NAME} <command>
 /** Wrong arguments. */
 class UsageError extends Error {
   /**
+   * Says what is wrong with the arguments.
+   *
    * @param {string} message - What is wrong with them.
    * @param {ErrorOptions} [options] - What caused it.
    */
@@ -2228,7 +2237,8 @@ import { git } from '#lib/git.mjs';
 import { turnOn, turnsHooksOn } from '#lib/hooks.mjs';
 import { otherConfigs } from '#lib/old-setup.mjs';
 import { SETTINGS_FILE } from '#lib/settings.mjs';
-import { HOOKS, HOOKS_FOLDER, isCurrent, isForeign, template, textOf, WRITTEN_FILES } from '#lib/written-files.mjs';
+import { textOf } from '#lib/text-of.mjs';
+import { HOOKS, HOOKS_FOLDER, isCurrent, isForeign, template, WRITTEN_FILES } from '#lib/written-files.mjs';
 
 /** The README's section for a repository that has an older setup. */
 const MOVING = 'https://github.com/dabay6/commit-config#moving-onto-the-package';
@@ -2504,6 +2514,8 @@ export const hooks = () => {
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { textOf } from '#lib/text-of.mjs';
+
 /** What the first lines of a file the package writes say, which tells it from a repository's own file. */
 const MARK = 'Written by @dabay6/commit-config';
 
@@ -2543,25 +2555,6 @@ export const WRITTEN_FILES = new Map([
   [HOOKS[0], template('commit-msg')],
   [HOOKS[1], template('pre-commit')],
 ]);
-
-/**
- * A file's text on disk.
- *
- * @param {string} root - The repository's root.
- * @param {string} path - The file's path from the root.
- * @returns {string | undefined} The text, or nothing when there is no such file.
- */
-export const textOf = (root, path) => {
-  try {
-    return readFileSync(join(root, path), 'utf8');
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return undefined;
-    }
-
-    throw error;
-  }
-};
 
 /**
  * Whether a file is there as this version writes it, line endings aside.
@@ -4588,7 +4581,8 @@ import { checkMessages } from '#lib/messages.mjs';
 import { otherConfigs } from '#lib/old-setup.mjs';
 import { readSettings, SettingsError } from '#lib/settings.mjs';
 import { adviceFor, assertDictionaries } from '#lib/spelling.mjs';
-import { HOOKS, HOOKS_FOLDER, isCurrent, textOf, WRITTEN_FILES } from '#lib/written-files.mjs';
+import { textOf } from '#lib/text-of.mjs';
+import { HOOKS, HOOKS_FOLDER, isCurrent, WRITTEN_FILES } from '#lib/written-files.mjs';
 import manifest from '#root/package.json' with { type: 'json' };
 
 /** What a person runs to put the written files right. */
