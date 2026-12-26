@@ -1,88 +1,158 @@
+// cspell:ignore qwxzt frobnak colour
 import assert from 'node:assert/strict';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, afterEach, before, test } from 'node:test';
 
-import { devVersion, IDENTITY, makeConsumer, must, ROOT, run } from './helpers.mjs';
+import { configure, IDENTITY, LOCAL, makeConsumer, must, run } from './helpers.mjs';
 
-/** A scratch consumer with husky installed, as a JavaScript repository has it. */
-const FOLDER = makeConsumer([devVersion('husky')]);
+/** A scratch repository set up as the README says, and committed. */
+const FOLDER = makeConsumer();
 
-/** A repository whose hook is set up but whose `node_modules` is missing, as after it is deleted. */
-const BARE = mkdtempSync(join(tmpdir(), 'commit-config-bare-'));
+/** Where the second worktree goes. */
+const WORKTREES = mkdtempSync(join(tmpdir(), 'commit-config-worktrees-'));
 
-/** A repository with the Husky.Net hook but no `.husky/_`, as a new worktree of a set-up repository is. */
-const NET_BARE = mkdtempSync(join(tmpdir(), 'commit-config-net-bare-'));
-
-after(() => {
-  rmSync(FOLDER, { force: true, recursive: true });
-  rmSync(BARE, { force: true, recursive: true });
-  rmSync(NET_BARE, { force: true, recursive: true });
-});
-
-/** The test's environment, without the variable that turns husky's hooks off. */
-const ENV = { ...process.env };
-
-delete ENV.HUSKY;
+/** A message every rule accepts. */
+const GOOD = 'fix: add the missing check';
 
 /**
- * Commits in a repository through its hooks.
+ * Runs git in a repository, through its hooks.
  *
- * @param {string} folder - The repository.
- * @param {string} message - The message.
+ * @param {string[]} args - git's arguments.
+ * @param {string} [folder] - The repository.
  * @returns {{ status: number | null, output: string }} git's exit status and output.
  */
-const commit = (folder, message) => {
-  return run('git', [...IDENTITY, 'commit', '--allow-empty', '-m', message], folder, ENV);
+const git = (args, folder = FOLDER) => {
+  return run('git', [...IDENTITY, ...args], folder, LOCAL);
+};
+
+/**
+ * Writes a file of the repository.
+ *
+ * @param {string} path - Its path from the root.
+ * @param {string} text - Its text.
+ */
+const write = (path, text) => {
+  writeFileSync(join(FOLDER, path), text);
+};
+
+/**
+ * Asserts a commit was refused, with a text in what was printed.
+ *
+ * @param {{ status: number | null, output: string }} ran - The commit.
+ * @param {string} piece - The text.
+ */
+const refusedWith = ({ output, status }, piece) => {
+  assert.notEqual(status, 0, output);
+  assert.ok(output.includes(piece), output);
+};
+
+/**
+ * Asserts a commit was made.
+ *
+ * @param {{ status: number | null, output: string }} ran - The commit.
+ */
+const made = ({ output, status }) => {
+  assert.equal(status, 0, output);
 };
 
 before(() => {
-  must(process.execPath, [join(FOLDER, 'node_modules', 'husky', 'bin.js')], FOLDER);
-  copyFileSync(join(ROOT, 'examples', 'husky', 'commit-msg'), join(FOLDER, '.husky', 'commit-msg'));
+  must('git', ['add', '--all'], FOLDER);
+  made(git(['commit', '--quiet', '-m', 'chore: set the checks up']));
+});
 
-  must('git', ['init', '--quiet', '--initial-branch', 'main'], BARE);
-  mkdirSync(join(BARE, 'hooks'));
-  // husky runs the file through its own wrapper; run bare, it needs the interpreter line Git for Windows looks for.
-  writeFileSync(
-    join(BARE, 'hooks', 'commit-msg'),
-    `#!/bin/sh\n${readFileSync(join(ROOT, 'examples', 'husky', 'commit-msg'), 'utf8')}`
+afterEach(() => {
+  must('git', ['reset', '--hard', '--quiet'], FOLDER);
+  must('git', ['clean', '-dfq'], FOLDER);
+});
+
+after(() => {
+  rmSync(WORKTREES, { force: true, recursive: true });
+  rmSync(FOLDER, { force: true, recursive: true });
+});
+
+test('a good commit is made, and a bad message refused with its rule and the help link (HOOK-50, HOOK-52)', () => {
+  made(git(['commit', '--allow-empty', '-m', GOOD]));
+
+  const bad = git(['commit', '--allow-empty', '-m', 'Add the missing check']);
+
+  refusedWith(bad, '[type-empty]');
+  refusedWith(bad, '#fixing-a-refused-message');
+});
+
+test('a staged file and its name are checked, and the refusal says where and how to fix it (HOOK-53, SPELL-58, SPELL-59)', () => {
+  write('note.md', 'One line.\nThe colour of it.\n');
+  must('git', ['add', 'note.md'], FOLDER);
+
+  const bad = git(['commit', '-m', GOOD]);
+
+  refusedWith(bad, 'note.md:2:5: colour (use color)');
+  refusedWith(bad, 'Write the American spelling.');
+  must('git', ['reset', '--quiet'], FOLDER);
+  write('colour.md', 'One line.\n');
+  must('git', ['add', 'colour.md'], FOLDER);
+  refusedWith(git(['commit', '-m', GOOD]), "colour.md: colour (use color) in the file's name");
+});
+
+test('a partly staged file is judged by its staged part (HOOK-53)', () => {
+  write('part.md', 'One line.\n');
+  must('git', ['add', 'part.md'], FOLDER);
+  write('part.md', 'One line.\nThe colour of it.\n');
+  made(git(['commit', '-m', GOOD]));
+  must('git', ['add', 'part.md'], FOLDER);
+  write('part.md', 'One line.\n');
+  refusedWith(git(['commit', '-m', GOOD]), 'part.md:2:5: colour');
+});
+
+test('commit -a and commit <path> are judged by what they commit (HOOK-53)', () => {
+  write('all.md', 'One line.\n');
+  write('other.md', 'One line.\n');
+  must('git', ['add', 'all.md', 'other.md'], FOLDER);
+  made(git(['commit', '-m', GOOD]));
+  write('all.md', 'The colour of it.\n');
+  write('other.md', 'Another line.\n');
+  refusedWith(git(['commit', '-a', '-m', GOOD]), 'all.md:1:5: colour');
+  made(git(['commit', '-m', GOOD, 'other.md']));
+  refusedWith(git(['commit', '-m', GOOD, 'all.md']), 'all.md:1:5: colour');
+});
+
+test('both hooks read the settings as staged, and say so when the file on disk differs (HOOK-53)', () => {
+  configure(FOLDER, { words: ['qwxzt'] });
+  refusedWith(
+    git(['commit', '--allow-empty', '-m', 'fix: add the qwxzt']),
+    'commit-config.jsonc has changes that are not staged'
   );
-  chmodSync(join(BARE, 'hooks', 'commit-msg'), 0o755);
-  must('git', ['config', 'core.hooksPath', 'hooks'], BARE);
-
-  must('git', ['init', '--quiet', '--initial-branch', 'main'], NET_BARE);
-  mkdirSync(join(NET_BARE, '.husky'));
-  copyFileSync(join(ROOT, 'examples', 'husky-net', 'commit-msg'), join(NET_BARE, '.husky', 'commit-msg'));
-  chmodSync(join(NET_BARE, '.husky', 'commit-msg'), 0o755);
-  must('git', ['config', 'core.hooksPath', '.husky'], NET_BARE);
+  write('note.md', 'The qwxzt.\n');
+  must('git', ['add', 'note.md'], FOLDER);
+  refusedWith(git(['commit', '-m', GOOD]), 'commit-config.jsonc has changes that are not staged');
+  must('git', ['add', 'commit-config.jsonc'], FOLDER);
+  made(git(['commit', '-m', 'fix: add the qwxzt']));
 });
 
-test("husky's hook lets a good message commit (HOOK-1, TEST-5)", () => {
-  const { output, status } = commit(FOLDER, 'fix: add the missing check');
-
-  assert.equal(status, 0, output);
+test('settings not yet in git are read from disk, and without any the commit is refused (HOOK-53)', () => {
+  must('git', ['rm', '--cached', '--quiet', 'commit-config.jsonc'], FOLDER);
+  configure(FOLDER, { words: ['frobnak'] });
+  made(git(['commit', '-m', 'fix: add the frobnak check']));
+  rmSync(join(FOLDER, 'commit-config.jsonc'));
+  refusedWith(git(['commit', '--allow-empty', '-m', GOOD]), 'dabay6-commit-config setup');
+  must('git', ['reset', '--hard', '--quiet', 'HEAD~1'], FOLDER);
 });
 
-test("husky's hook refuses a bad message, with the rule and the help link (HOOK-1, TEST-5)", () => {
-  const { output, status } = commit(FOLDER, 'Add the missing check');
+test('a new worktree refuses commits until npm ci has run in it (HOOK-51, HOOK-55)', () => {
+  const worktree = join(realpathSync(WORKTREES), 'second');
 
-  assert.notEqual(status, 0, output);
-  assert.ok(output.includes('[type-empty]'), output);
-  assert.ok(output.includes('#fixing-a-refused-message'), output);
+  must('git', ['worktree', 'add', '--quiet', worktree], FOLDER);
+  refusedWith(git(['commit', '--allow-empty', '-m', GOOD], worktree), 'run `npm ci`');
+  must('npm', ['ci', '--no-audit', '--no-fund', '--prefer-offline'], worktree, LOCAL);
+  made(git(['commit', '--allow-empty', '-m', GOOD], worktree));
+  refusedWith(git(['commit', '--allow-empty', '-m', 'Add the missing check'], worktree), '[type-empty]');
 });
 
-test("Husky.Net's hook with no `.husky/_` refuses the commit with one line naming the setup (HOOK-30, TEST-31)", () => {
-  const { output, status } = commit(NET_BARE, 'fix: add the missing check');
-
-  assert.notEqual(status, 0, output);
-  assert.ok(output.includes('`dotnet husky install`'), output);
-  assert.ok(!output.includes('No such file or directory'), output);
-});
-
-test('the hook with no node_modules refuses the commit with one line saying to run npm ci (HOOK-2, TEST-30)', () => {
-  const { output, status } = commit(BARE, 'fix: add the missing check');
-
-  assert.notEqual(status, 0, output);
-  assert.ok(output.includes('run `npm ci`'), output);
+test('without Node on the path the hooks say to install it (HOOK-51)', {
+  skip: process.platform === 'win32' ? 'the path there also holds the sh that runs the hooks' : false,
+}, () => {
+  for (const hook of ['commit-msg', 'pre-commit']) {
+    refusedWith(run('/bin/sh', [join('.githooks', hook)], FOLDER, { PATH: WORKTREES }), 'install Node');
+  }
 });
