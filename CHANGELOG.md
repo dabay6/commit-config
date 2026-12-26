@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.0.0](https://github.com/dabay6/commit-config/compare/commit-config-v1.2.3...commit-config-v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* a repository now installs only this package and runs `npx --no-install dabay6-commit-config setup`. See "Moving onto the package" in the README.
+
+### Features
+
+* check messages with the package's own commitlint ([6a46b74](https://github.com/dabay6/commit-config/commit/6a46b745e7c1495ddb221cfc9a6b7b366e177819))
+* check staged files, and the whole repository in CI ([e908db6](https://github.com/dabay6/commit-config/commit/e908db6c1f9cfa8960753d377fd0497b6768f734))
+* read a repository's settings from one file ([772aca1](https://github.com/dabay6/commit-config/commit/772aca1cc6f252018496de3d234c7df8746ccb11))
+* set a repository up with one command ([c22c948](https://github.com/dabay6/commit-config/commit/c22c948cd6d190e3ec696d8b0b29953c1854e231))
+* spell-check files and their names with one set of settings ([c818e0c](https://github.com/dabay6/commit-config/commit/c818e0cc87c2e21ea5de648714ddebe519f911b0))
+
+
+### Bug Fixes
+
+* finish setup when the workflows folder holds a folder ([7eb6976](https://github.com/dabay6/commit-config/commit/7eb697617cee2694c9a8401ce98961187e3f9c96))
+* keep cspell from reading a config out of the shared temp folder ([a4e3ee7](https://github.com/dabay6/commit-config/commit/a4e3ee7a147d9e63cc40f793913cd8d0fec71324))
+* leave out a tracked file whose path is now a folder ([acdc26b](https://github.com/dabay6/commit-config/commit/acdc26bc335d2f1445c22e25abc6b13f09245ec8))
+* name an old config as the disk has it ([5f680b8](https://github.com/dabay6/commit-config/commit/5f680b896e205a19ba9b5392d43bb7abbcca9f53))
+* name an old config once where the disk ignores case ([1308f0e](https://github.com/dabay6/commit-config/commit/1308f0ecf2adb2b96b65c1c5cd7b9566229f9b05))
+* refuse a spell check turned off up to the word enable ([3751218](https://github.com/dabay6/commit-config/commit/375121867284377e686e7d17186bf03a39285edd))
+* say when wrong staged settings differ from the file on disk ([13d48f8](https://github.com/dabay6/commit-config/commit/13d48f8bc4f900398aaec69cd894109314447424))
+
 ## [1.2.3](https://github.com/dabay6/commit-config/compare/commit-config-v1.2.2...commit-config-v1.2.3) (2026-12-26)
 
 

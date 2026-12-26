@@ -1,6 +1,6 @@
 {
   "name": "@dabay6/commit-config",
-  "version": "1.2.3",
+  "version": "2.0.0",
   "description": "Shared commit message and spelling checks for dabay6 repositories: Conventional Commits rules, American spelling, git hooks and a CI check, set up by one command.",
   "keywords": [
     "commitlint",
