@@ -168,9 +168,8 @@ The package has one command, `dabay6-commit-config`:
 - **SET-9** cspell's comments inside a file keep working, for that file: the six repositories hold over 200, nearly all
   of them naming the words (`cspell:ignore`, `cspell:words`) or the quoted phrase (`cspell:ignoreRegExp`) they allow.
   `cspell:disable`, which turns the check off, is allowed for a passage, when `cspell:enable` follows; `staged` and
-  `check` refuse one that is never turned back on (session's call). This stops an accident, not intent: a comment
-  written to match everything would still turn the check off for its file, in plain sight in the diff (see
-  [Risks](#risks)).
+  `check` refuse one that is never turned back on (owner). This stops an accident, not intent: a comment written to
+  match everything would still turn the check off for its file, in plain sight in the diff (see [Risks](#risks)).
 
 ### The spell check
 
