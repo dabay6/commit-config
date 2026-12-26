@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.3](https://github.com/dabay6/commit-config/compare/commit-config-v1.2.2...commit-config-v1.2.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* ship the commitlint rules, so an older commitlint 21 checks messages ([a28a459](https://github.com/dabay6/commit-config/commit/a28a4598c9478872d96eb5d19a2043c116f63718))
+* ship the commitlint rules, so an older commitlint 21 checks messages ([a3fcfa9](https://github.com/dabay6/commit-config/commit/a3fcfa919b8713354b430ea6cab7239520ee4502))
+
 ## [1.2.2](https://github.com/dabay6/commit-config/compare/commit-config-v1.2.1...commit-config-v1.2.2) (2026-12-21)
 
 
