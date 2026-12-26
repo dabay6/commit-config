@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "commit-config.jsonc: a repository's settings for @dabay6/commit-config",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "This schema, for editors.",
+      "type": "string"
+    },
+    "helpUrl": {
+      "description": "the link printed under a refused message",
+      "type": "string",
+      "pattern": "^https?://",
+      "default": "https://github.com/dabay6/commit-config#fixing-a-refused-message"
+    },
+    "allowBritish": {
+      "description": "`true` accepts British spellings",
+      "type": "boolean",
+      "default": false
+    },
+    "words": {
+      "description": "the repository's own words, allowed in messages and files",
+      "$ref": "#/definitions/words",
+      "default": []
+    },
+    "britishWords": {
+      "description": "words on the British list, or names that hold one, that it has to keep, allowed in messages and files",
+      "$ref": "#/definitions/words",
+      "default": []
+    },
+    "skip": {
+      "description": "files not to spell-check, beside the common ones",
+      "$ref": "#/definitions/paths",
+      "default": []
+    },
+    "exceptions": {
+      "description": "what only some files may contain",
+      "type": "array",
+      "items": { "$ref": "#/definitions/exception" },
+      "default": []
+    }
+  },
+  "definitions": {
+    "words": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "paths": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files"],
+      "anyOf": [{ "required": ["words"] }, { "required": ["britishWords"] }, { "required": ["dictionaries"] }],
+      "properties": {
+        "files": {
+          "description": "The files it is for.",
+          "$ref": "#/definitions/paths",
+          "minItems": 1
+        },
+        "words": {
+          "description": "Words allowed in those files.",
+          "$ref": "#/definitions/words"
+        },
+        "britishWords": {
+          "description": "Words on the British list, or names that hold one, allowed in those files.",
+          "$ref": "#/definitions/words"
+        },
+        "dictionaries": {
+          "description": "Dictionaries that come with cspell, such as rust, for those files.",
+          "$ref": "#/definitions/words"
+        }
+      }
+    }
+  }
+}

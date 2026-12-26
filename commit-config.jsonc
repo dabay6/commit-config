@@ -1,0 +1,6 @@
+{
+  "$schema": "./settings.schema.json",
+  "words": ["commitlintrc", "EDITMSG", "gpgsign", "lockfiles", "npmjs", "Pugh", "Remel", "toplevel"],
+  // The British list itself, and documents that discuss the words it refuses.
+  "skip": ["cspell-base.json", "docs/plans", "docs/specs"]
+}

@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  # The tests install the package packed, as a consumer does, and commit through both documented hooks, on Linux
-  # and on Windows (spec TEST-1, TEST-5).
+  # The tests install the package packed, as a repository does, and commit through its hooks, on Linux and on Windows
+  # (spec SELF-3).
   test:
     name: Tests (${{ matrix.os }})
     strategy:
@@ -32,30 +32,13 @@ jobs:
         with:
           node-version: 22.18.0
           package-manager-cache: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 10.0.x
       - run: npm ci --ignore-scripts
       - run: npm test
 
+  # `check` holds this repository to its own setup, spelling and messages, by the command's file from the working tree
+  # (spec SELF-1).
   lint:
-    name: Lint and spelling
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22.18.0
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - run: npm run lint
-
-  # This repository's own commits, checked by the package's command from the working tree (spec TEST-6).
-  commits:
-    name: Commit messages
-    if: github.event_name == 'pull_request'
+    name: Lint, spelling and commit messages
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,4 +50,5 @@ jobs:
           node-version: 22.18.0
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - run: node bin/dabay6-commit-check.mjs
+      - run: npm run lint
+      - run: node bin/dabay6-commit-config.mjs check

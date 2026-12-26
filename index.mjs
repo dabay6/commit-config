@@ -1,4 +1,4 @@
-import builtIn from '@commitlint/rules';
+import { join } from 'node:path';
 
 import local from './plugin.mjs';
 import spell from './spell.mjs';
@@ -23,24 +23,17 @@ const TYPES = [
 /** The sign-off GitHub writes on every commit Dependabot makes, whose body no one can change. */
 const DEPENDABOT = /^Signed-off-by: dependabot\[bot\] <support@github\.com>$/mu;
 
-/** The README's section on fixing a refused message, which commitlint prints under each refusal. */
-const HELP = 'https://github.com/dabay6/commit-config#fixing-a-refused-message';
-
-/**
- * The commit config: Conventional Commits with the owner's rules, spell-checked. A consumer's
- * `commitlint.config.mjs` extends it and adds nothing.
- */
+/** The commit config: Conventional Commits with the owner's rules, spell-checked. */
 const config = {
   extends: ['@commitlint/config-conventional'],
-  helpUrl: HELP,
+  formatter: join(import.meta.dirname, 'lib', 'formatter.mjs'),
   ignores: [
     (message) => {
       return DEPENDABOT.test(message);
     },
   ],
-  // commitlint keeps one plugin object, so every rule goes in together. commitlint's own rules are among them:
-  // config-conventional turns them on by name, and a repository's commitlint may be too old to hold their code.
-  plugins: [{ rules: { ...builtIn, ...spell.rules, ...local.rules } }],
+  // commitlint keeps one plugin object, so the package's rules go in together.
+  plugins: [{ rules: { ...spell.rules, ...local.rules } }],
   rules: {
     'body-line-length': [2, 'always', [4, 80]],
     'cspell/body': [2, 'always'],

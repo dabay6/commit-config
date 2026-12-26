@@ -40,16 +40,29 @@ test("release-please releases the node package from the manifest's version, the 
   });
 });
 
-test("CI tests on Linux and Windows with .NET, lints, and checks commits with the package's command (TEST-5, CHECK-1)", () => {
+test('CI tests on Linux and Windows, lints, and runs the check on the whole history (SELF-1, SELF-3)', () => {
   holds('.github/workflows/ci.yml', [
     'ubuntu-24.04',
     'windows-2025',
-    'actions/setup-dotnet',
     'npm test',
     'npm run lint',
     'fetch-depth: 0',
-    'node bin/dabay6-commit-check.mjs',
+    'node bin/dabay6-commit-config.mjs check',
   ]);
+});
+
+test('every dependency is pinned to an exact version, and npm asks for nothing more (PKG-50, PKG-52)', () => {
+  const { dependencies, peerDependencies } = JSON.parse(read('package.json'));
+
+  for (const [name, version] of Object.entries(dependencies)) {
+    assert.match(version, /^\d+\.\d+\.\d+$/u, name);
+  }
+
+  assert.ok('@commitlint/cli' in dependencies);
+  assert.ok('cspell' in dependencies);
+  assert.equal('@commitlint/rules' in dependencies, false);
+  assert.equal(dependencies.cspell, dependencies['cspell-lib']);
+  assert.equal(peerDependencies, undefined);
 });
 
 test('releases publish through trusted publishing behind NPM_PUBLISH, with a token that gives the release pull request CI (REL-3, REL-3a)', () => {
@@ -62,8 +75,13 @@ test('releases publish through trusted publishing behind NPM_PUBLISH, with a tok
   ]);
 });
 
-test('Dependabot moves npm and GitHub Actions pins with chore(deps) commits (REL-3a)', () => {
-  holds('.github/dependabot.yml', ['package-ecosystem: npm', 'package-ecosystem: github-actions', 'prefix: chore']);
+test('Dependabot moves npm and GitHub Actions pins with chore(deps) commits, cspell together (REL-3a, REL-51)', () => {
+  holds('.github/dependabot.yml', [
+    'package-ecosystem: npm',
+    'package-ecosystem: github-actions',
+    'prefix: chore',
+    '- "cspell"\n          - "cspell-*"',
+  ]);
 });
 
 test('the go-public checklist covers the hand publish, trusted publishing and the repository page (REL-1a, REL-3, DOC-5)', () => {
