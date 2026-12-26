@@ -202,6 +202,11 @@ test('setup leaves the CI steps out once a workflow runs the check (SETUP-6)', (
   assert.ok(output.includes('required check on the default branch'), output);
 });
 
+test('setup passes over a folder among the workflows (SETUP-6)', () => {
+  write('.github/workflows/archive/old.yml', 'jobs: {}\n');
+  assert.ok(setup().includes('Add these steps'));
+});
+
 test('setup and the other commands need a git checkout, and setup a package.json (SETUP-1)', () => {
   rmSync(join(folder, 'package.json'));
   assert.ok(command(folder, ['setup']).output.includes('There is no package.json'));
