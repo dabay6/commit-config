@@ -331,14 +331,14 @@ The package has one command, `dabay6-commit-config`:
   - a commit refused for its message, for a staged file, and for a file's name; a partly staged file, judged by the
     staged part; `git commit -a` and `git commit <path>`;
   - a new worktree refusing until `npm ci`, and hooks that say what to run when Node or the package is missing;
-    - a name such as `!COLOUR` in `britishWords`, allowed while `COLOUR` and `colour` are refused;
+  - a name such as `!COLOUR` in `britishWords`, allowed while `COLOUR` and `colour` are refused;
   - each refusal of SET-7, `allowBritish` both ways, and an exception that applies only in its files;
   - `check` on a pull request, a push and a range, and each part of it failing;
   - the same verdicts on what files contain from `check` and from cspell run with `cspell.config.mjs`;
-    - a repository that has another version of commitlint itself;
+  - a repository that has another version of commitlint itself;
   - a pattern that names a folder, in `skip` and in an exception, with the same verdicts from `check` and cspell;
   - a broad exception and a broad `skip` that change nothing for messages;
-    - `cspell:disable` with and without `cspell:enable`;
+  - `cspell:disable` with and without `cspell:enable`;
   - what SPELL-54 to SPELL-57 skip, allow, check and report;
   - a cspell config in the home folder that changes nothing;
   - the names of cspell's dictionaries and of the config files `check` refuses, held as a list in the test, so that an
@@ -355,11 +355,11 @@ The package has one command, `dabay6-commit-config`:
   | Before | In 2.0 |
   |---|---|
   | the word list in `.cspell/` | `words` |
-    | `words`, and dictionaries of its own | `words`, or an exception's `words` when only some files use them |
+  | `words`, and dictionaries of its own | `words`, or an exception's `words` when only some files use them |
   | `ignoreWords` | `britishWords` for a word on the British list, `words` for any other |
-    | `dictionaries` that come with cspell | `dictionaries` in an exception, for the files that need it. No repository has one for all its files today |
+  | `dictionaries` that come with cspell | `dictionaries` in an exception, for the files that need it. No repository has one for all its files today |
   | `flagWords` | nothing: a word every repository should refuse goes on this package's list |
-    | `ignorePaths` | `skip`, without what SPELL-54 already skips, and written from the root: cspell matches a name without a `/` in any folder, so `notes.md` becomes `**/notes.md` |
+  | `ignorePaths` | `skip`, without what SPELL-54 already skips, and written from the root: cspell matches a name without a `/` in any folder, so `notes.md` becomes `**/notes.md` |
   | `overrides` | `exceptions` |
   | `ignoreRegExpList` | nothing, for the names SPELL-55 allows; `britishWords` for a fixed name with a British word in it; otherwise `words`, or `skip` for the file |
   | `helpUrl` in `commitlint.config.mjs` | `helpUrl` |
@@ -406,7 +406,7 @@ The package has one command, `dabay6-commit-config`:
     `cspell.json`, and commits through husky and Husky.Net (now SELF-3). Testing the packed package, the rules' cases,
     and Linux and Windows stand.
   - DOC-1 and DOC-3, on the two configs, the two hooks and the word list (now DOC-50 and SPELL-59).
-    - RULE-2, on setting `helpUrl` in a commitlint config (now SET-2).
+  - RULE-2, on setting `helpUrl` in a commitlint config (now SET-2).
   - REL-2 and REL-2a, which REL-51 adds to, and REL-4, on a repository's own spell script showing new findings: `check`
     does now.
 - In the two British-list specs of 2026-12-18 and 2026-12-19: what DOC-11, DOC-12 and DOC-21 say about `ignoreWords` and
