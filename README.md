@@ -301,7 +301,7 @@ Releases follow what they can refuse:
 
 - **Major:** anything that can refuse a message that passed before: a new rule, a tighter limit, a narrower range
   in the CI check, a fix that tightens one of the package's rules, a major update of `cspell-lib`, or an update of
-  `@commitlint/config-conventional` that tightens a rule the package keeps.
+  `@commitlint/config-conventional` or `@commitlint/rules` that tightens a rule the config turns on.
 - **Minor:** a new British spelling on the list, and a minor or patch update of `cspell-lib`. **A minor release
   can refuse text that passed before,** in messages and in files: a new British spelling, or a change in cspell's
   dictionaries or its fixes. The fix is the spelling the refusal asks for, or, for a word that belongs to the

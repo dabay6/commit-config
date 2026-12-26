@@ -72,6 +72,10 @@ test('the README says what happens before the hook is set up (DOC-30 to DOC-33, 
   assert.ok(!README.includes('the hook refuses every commit with that one line'));
 });
 
+test('the README counts an update of the shipped commitlint rules as it does one of their settings (REL-40)', () => {
+  assert.ok(README.includes('`@commitlint/config-conventional` or `@commitlint/rules` that tightens a rule'));
+});
+
 test("the packed package's README carries the notices of the British list's data (DOC-13, TEST-13)", () => {
   const folder = mkdtempSync(join(tmpdir(), 'commit-config-pack-'));
 
