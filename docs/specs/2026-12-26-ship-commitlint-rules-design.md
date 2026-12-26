@@ -47,6 +47,9 @@ What the session measured, with the published 1.2.2:
 - With `@commitlint/rules` 21.3.0 placed by hand inside the installed package and added to its plugin object, the same
   21.2.0 and 21.2.4 installs pass good messages and refuse a bad one with `[type-enum]`. This was not yet tried as a
   real dependency; TEST-41 does.
+- An otherwise empty package that depends on `@commitlint/rules` 21.3.0, installed beside cli 21.2.0: where only the
+  lockfile kept the repository's `@commitlint/rules` at 21.2.0, npm moved it to 21.3.0; where the repository's
+  `package.json` pinned it at 21.2.0, npm left it there and put 21.3.0 inside the depending package.
 
 A commitlint plugin is an object of rules that a config carries. commitlint adds a plugin's rules to its built-in ones
 before it looks for missing code, and a plugin's rule wins over a built-in one of the same name. That is what makes the
@@ -110,11 +113,16 @@ fix possible.
     rules, is newer than that. npm may move the others, as it does `types`;
   - a good message passes, and so does one with a `!`, such as `feat!: drop the old reader`, since
     `header-breaking-change` is about breaking changes and must not refuse the right way to mark one;
+  - a good message with a body and a footer passes with no warning, and the same message without the blank line before its
+    body, or before its footer, gives the warning `[body-leading-blank]` or `[footer-leading-blank]`: these shipped rules
+    read more of what the old commitlint parsed than the header;
   - a message with an unknown type is refused with `[type-enum]`;
   - a message starting `BREAKING CHANGE:` is refused with `[header-breaking-change]`, which shows the shipped rule runs.
 - **TEST-41b** The date and the two versions stand together in the test, with a comment saying that whoever changes the
   peer range's lowest version changes them too, and that `npm view @commitlint/cli time` lists the publish dates. The
-  first check of TEST-41a fails until they do.
+  first check of TEST-41a fails until they do. The comment also says that the `[header-breaking-change]` check proves
+  that the shipped code runs only while the lowest version lacks that rule: once it has it, the check is to use a newer
+  rule, or go if there is none.
 
 ### Releases
 
