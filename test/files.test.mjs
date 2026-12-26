@@ -285,7 +285,7 @@ test('a cspell config in the home folder allows nothing (SET-8)', () => {
 test('submodules, symbolic links and files deleted on disk are left out (CI-51)', () => {
   const { checked } = check();
 
-  put({ 'gone.md': 'The qwxzt.\n' });
+  put({ 'gone.md': 'The qwxzt.\n', 'now-file/note.md': 'Text.\n', 'now-folder': 'Text.\n' });
 
   const blob = must('git', ['hash-object', '-w', 'gone.md'], FOLDER).trim();
   const head = must('git', ['rev-parse', 'HEAD'], FOLDER).trim();
@@ -293,6 +293,10 @@ test('submodules, symbolic links and files deleted on disk are left out (CI-51)'
   must('git', ['update-index', '--add', '--cacheinfo', `120000,${blob},colour-link`], FOLDER);
   must('git', ['update-index', '--add', '--cacheinfo', `160000,${head},colour-module`], FOLDER);
   rmSync(join(FOLDER, 'gone.md'));
+  rmSync(join(FOLDER, 'now-file'), { recursive: true });
+  writeFileSync(join(FOLDER, 'now-file'), 'Text.\n');
+  rmSync(join(FOLDER, 'now-folder'));
+  mkdirSync(join(FOLDER, 'now-folder'));
 
   const after = check();
 
