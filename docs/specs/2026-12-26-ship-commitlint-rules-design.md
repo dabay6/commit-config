@@ -83,10 +83,11 @@ fix possible.
   package at every version; what must hold is TEST-40.
 - **PKG-41** The config's one plugin object in `index.mjs` holds every rule `@commitlint/rules` exports, beside the
   spell-check rules (`spell.mjs`) and the package's own `body-line-length` rule (`plugin.mjs`) (owner). The package's own
-  rules win if a name is ever in both (session's call). The dependency alone is not enough. To satisfy it, npm often
-  moves the repository's `@commitlint/rules` up to 21.3.0, which would end the crash by itself, but not where the
-  repository holds that package at an older version: there npm installs a second copy inside this package, which
-  commitlint sees only through the plugin object. The session measured both cases.
+  rules win if a name is ever in both (session's call). The dependency alone is not enough, as
+  the session measured. Where only the lockfile keeps `@commitlint/rules` at 21.2.0, npm moves it up to 21.3.0 to satisfy
+  the package, which would end the crash by itself. Where the repository's own `package.json` pins `@commitlint/rules`
+  at 21.2.0, npm leaves it and installs a second copy inside this package, which commitlint sees only through the
+  plugin object.
 
 ### Tests
 
@@ -101,7 +102,8 @@ fix possible.
      take only versions published by that date, which is after 21.2.0 and before 21.2.1 (2026-07-08), so every other
      commitlint package is of that time too. Naming `@commitlint/rules` keeps npm from moving it (PKG-41); without that
      the test would pass even if the plugin object did not hold the rules.
-  2. A plain `npm install` of the packed package.
+  2. A plain `npm install` of the packed package, and of nothing else: the messages below need no `cspell` in the
+     repository, since the package brings its own `cspell-lib`.
 - **TEST-41a** In the old repository, after both steps, the test checks that:
   - `@commitlint/cli` is at the lowest version, read from this package's `package.json`, and none of `@commitlint/lint`,
     `load`, `parse`, `resolve-extends` and `rules`, the packages that load the config, read the message and hold the
@@ -128,8 +130,9 @@ fix possible.
 ### The live check
 
 - **LIVE-40** The live check, the steps a person follows to see the change working, runs in a scratch folder with its
-  own home folder, and needs Node, git and network access to npm. It makes the old repository by TEST-41's two steps,
-  with the published 1.2.2 in the second, and adds the README's config, cspell settings and husky hook. Committing
+  own home folder, and needs Node, git and network access to npm. A git name and email are set in the
+  repository, since that home has none. It makes the old repository by TEST-41's two steps, with the published 1.2.2 in
+  the second, and adds husky and the README's config, cspell settings and hook. Committing
   `fix: add the missing check` there fails with the `RangeError`. Then this branch's packed package is installed in place
   of 1.2.2. `npm ls @commitlint/rules` shows the repository's own copy still at 21.2.0, the same commit succeeds, and
   `nope: add the missing check` is refused with `[type-enum]`.
