@@ -14,6 +14,11 @@ updates:
       commitlint:
         patterns:
           - "@commitlint/*"
+      # So are cspell's, and a repository's own cspell has to check as the package's does.
+      cspell:
+        patterns:
+          - "cspell"
+          - "cspell-*"
   - package-ecosystem: github-actions
     directory: /
     schedule:

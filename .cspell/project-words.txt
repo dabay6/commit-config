@@ -1,8 +1,0 @@
-bricklog
-dabay
-EDITMSG
-gpgsign
-npmjs
-Pugh
-Remel
-toplevel
