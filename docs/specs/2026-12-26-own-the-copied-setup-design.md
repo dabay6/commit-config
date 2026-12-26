@@ -94,10 +94,12 @@ The package has one command, `dabay6-commit-config`:
 - **PKG-50** `@commitlint/cli` and `cspell` become dependencies of the package, pinned to exact versions like the
   others. A repository installs `@dabay6/commit-config` and nothing else for this. The `@commitlint/cli` peer dependency
   goes. The `cspell` command is needed even if the package's own code uses only `cspell-lib`: tools outside the package,
-  the owner's work tracker among them, run it from `node_modules/.bin` with the repository's cspell config.
+  the owner's work tracker among them, run it from `node_modules/.bin` with the repository's cspell config. npm puts it
+  there as long as the repository installs no other version of cspell; a test holds that on the packed package.
 - **PKG-51** The package runs its own commitlint and cspell, found from its own folder, never from a fixed path in the
   repository's `node_modules`: npm puts them elsewhere when the repository has another version. Tried 2026-12-26: with
-  `@commitlint/cli` 20.1.0 in the repository's own `package.json`, the package still ran its 21.3.0.
+  `@commitlint/cli` 20.1.0 in the repository's own `package.json`, the package still ran its 21.3.0. The 1.0 spec kept
+  commitlint out of the dependencies because the hooks ran it by such a path; they no longer do.
 - **PKG-52** `@commitlint/rules` leaves the dependencies and the plugin object. It was added in 1.2.3 because a
   repository's own, older commitlint could lack the code of a rule; that commitlint is no longer used.
 - **PKG-53** The package exports `./cspell` (what `cspell.config.mjs` loads) and `./package.json`. The default export
@@ -122,8 +124,9 @@ The package has one command, `dabay6-commit-config`:
 
   `$schema` is also accepted, for editors.
 - **SET-3** An exception has `files`, a list of paths, and at least one of `words`, `britishWords` and `dictionaries`.
-  Those apply only in the files named. `dictionaries` names dictionaries that come with cspell, such as `rust`, for
-  documents that quote code. For example:
+  Those apply only in the files named, never in commit messages, and nor does `skip`: messages have `words` and
+  `britishWords`. `dictionaries` names dictionaries that come with cspell, such as `rust`, for documents that quote
+  code. For example:
 
   ```jsonc
   {
@@ -140,10 +143,11 @@ The package has one command, `dabay6-commit-config`:
   }
   ```
 
-- **SET-4** Paths in `skip` and `files` are glob patterns from the repository's root, with `/` on every system. `*`
-  stays within a folder, `**` crosses folders, and both match names that start with a dot. `CHANGELOG.md` means the one
-  at the root; `**/CHANGELOG.md` means every one. A folder's files are named with `/**`, as in `tests/fixtures/**`; the
-  folder's name alone matches no file in it.
+- **SET-4** Paths in `skip` and `files` are glob patterns from the repository's root, with `/` on every system. `**`
+  crosses folders, `*` does not, and both match names that start with a dot. `CHANGELOG.md` means the one at the root;
+  `**/CHANGELOG.md` means every one. A pattern that matches a folder covers everything in it, as cspell has it (tried
+  2026-12-26): `tests/fixtures` and `tests/fixtures/**` mean the same, and so do `docs/*` and `docs/**`, while
+  `docs/*.md` covers only the Markdown files directly in `docs`.
 - **SET-5** One file in the package, `settings.schema.json`, a JSON Schema, describes every setting: its name, what it
   accepts, its default and its meaning. The check of the settings file is made from it, editors read it through
   `$schema`, and a test holds the README's table to it. Adding an option is one entry there and the code that acts on it
@@ -152,12 +156,17 @@ The package has one command, `dabay6-commit-config`:
   added.
 - **SET-7** Every command that reads the settings refuses a file with an unknown setting, a wrong type, a dictionary
   cspell does not have (cspell itself says nothing about one). The message names the file, the setting and what is
-  accepted, such as `commit-config.jsonc: "allowBritsh" is not a setting: did you mean "allowBritish"?`
+  accepted, such as `commit-config.jsonc: "allowBritsh" is not a setting: did you mean "allowBritish"?` For a setting it
+  does not know, it adds that a newer version of the package may be needed.
 - **SET-7a** A word in `words` that is on the British list is no error in the file, and is not allowed by it either: it
   is refused where it is used, as today. So a release that adds a word to the list cannot make a settings file invalid
   and stop every commit.
-- **SET-8** Only this file changes a verdict. The package's commands do not read any other cspell or commitlint config
-  in the repository. cspell's own comments inside a file, such as `cspell:ignore`, keep working.
+- **SET-8** This is the only settings file. The package's commands do not read any other cspell or commitlint config in
+  the repository.
+- **SET-9** cspell's comments inside a file keep working, for that file: the six repositories hold over 200, nearly all
+  of them `cspell:ignore` or `cspell:words`, which name the words they allow. `cspell:disable`, which turns the check
+  off, is allowed for a passage, when `cspell:enable` follows; `staged` and `check` refuse one that is never turned back
+  on, since that would turn the check off for a file (session's call).
 
 ### The spell check
 
@@ -178,8 +187,8 @@ The package has one command, `dabay6-commit-config`:
   without making a settings file invalid.
 - **SPELL-54** These are always skipped: anything under `node_modules`, lockfiles (`package-lock.json`,
   `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `Cargo.lock`, `uv.lock`, `poetry.lock`), `CHANGELOG.md`,
-  `.gitignore`, `*.DotSettings`, all of them in any folder, and the settings file itself. Files that git treats as
-  binary are skipped too.
+  `.gitignore`, `*.DotSettings`, all of them in any folder, and the settings file itself. Binary files are skipped too,
+  told by their content as git does it, by a zero byte near the start, and not by `.gitattributes`.
 - **SPELL-55** These are always allowed, since other projects own them and several repositories met them: the names
   `!COLOUR`, `Main_Colour`, `Edge_Colour` and `Physical_Colour`, in those exact forms, from LDraw, a file format for
   brick models that three of the six repositories use (session's call: always, not an option, since those three had
@@ -206,8 +215,8 @@ The package has one command, `dabay6-commit-config`:
   package's check.
 - **HOOK-51** Each hook only checks that `node` is on the path and that the package is installed, then starts the
   package's command from its fixed place, `node_modules/@dabay6/commit-config/`. When either is missing it refuses the
-  commit with one line that says what to run (`npm ci`). It never runs `npx`, which could fetch a package. Everything
-  else is in the package, so the hooks' text rarely changes.
+  commit with one line that says what to do: install Node, or run `npm ci`. It never runs `npx`, which could fetch a
+  package. Everything else is in the package, so the hooks' text rarely changes.
 - **HOOK-52** `commit-msg` runs `message`, which checks the message as today: the same rules, the same messages left
   unchecked (merges and Dependabot's, among others), and the same output but for SPELL-59's advice.
 - **HOOK-53** `pre-commit` runs `staged`, which spell-checks the files the commit adds, changes or renames, and their
@@ -216,7 +225,8 @@ The package has one command, `dabay6-commit-config`:
   same way, from git's index, so a word added there but not staged does not pass here and then fail in CI. When git's
   index does not hold the file yet, as right after `setup`, they read it from disk; when it is not there either, they
   refuse the commit and say to run `setup`. It works for `git commit -a` and `git commit <path>`, for which git gives
-  the hook a temporary index.
+  the hook a temporary index. A commit that concludes a merge is judged like any other, so by every file the merge
+  changes on this branch.
 - **HOOK-54** `hooks`, run by `prepare`, sets `core.hooksPath` to `.githooks`, replacing what husky left there. The
   setting is the clone's, shared by all its worktrees. Outside a git checkout it prints one line and succeeds. An
   install that leaves out development dependencies (`npm ci --omit=dev`) has no such command, and npm then fails, as it
@@ -273,12 +283,14 @@ The package has one command, `dabay6-commit-config`:
 - **CI-51** `check` runs three parts, always all of them, and fails when any does:
   1. **Setup:** the settings file is there and right (SET-7); each written file is what this version writes, line
      endings aside; both hooks are executable in git; `prepare` in `package.json` contains `dabay6-commit-config hooks`,
-     or `dabay6-commit-config.mjs hooks` for a repository that starts the command by its file, as this one does
-     (SELF-1), alone or among other commands; and no other cspell or commitlint config is at the root, since people and
-     tools would believe it: any file with a name that cspell or commitlint looks for by itself, such as `cspell.json`,
+     or `dabay6-commit-config.mjs hooks`, which starts the same command by its file, alone or among other commands; and
+     there is no other cspell or commitlint config for the repository, since people and tools would believe it: any file
+     that cspell or commitlint finds by itself from the root, in `.vscode/` and `.config/` too, such as `cspell.json`,
      `.cspell.yaml`, `commitlint.config.mjs` or `.commitlintrc`, but for `cspell.config.mjs`. In `package.json`, which
-     both also read, a `cspell` or `commitlint` key is refused in the same way.
-  2. **Files:** every file git tracks, and its path, dot folders included, as it is on disk.
+     both also read, a `cspell` or `commitlint` key is refused in the same way. Outside CI it also checks that
+     `core.hooksPath` is `.githooks` (see [Risks](#risks)).
+  2. **Files:** every file git tracks, and its path, dot folders included, as it is on disk. Submodules, symbolic links
+     and files deleted on disk are left out, by `staged` too.
   3. **Messages:** on a pull request, each commit the head has and the base branch does not, as `dabay6-commit-check`
      does today, with the same check that the history is there. On any other event it says in one line that there are no
      messages to check. `--from <rev> --to <rev>` gives a range by hand.
@@ -296,10 +308,11 @@ The package has one command, `dabay6-commit-config`:
   of `.husky/`, `commitlint.config.mjs`, `cspell.json`, `.cspell/` and the `commits` job. The hooks start the package
   from `node_modules/@dabay6/commit-config/`, so here `prepare` is a script of this repository's, which links that
   folder to the repository's root, followed by `node bin/dabay6-commit-config.mjs hooks`. The written files are then the
-  ones every repository has, and the package holds no special case for this one. CI installs without scripts, so there
-  it runs the command's file with `node` from the working tree, as the `commits` job does now. npm also runs `prepare`
-  when a package is packed, as the tests do, or published, as the release workflow does. npm sets `npm_command` to
-  `pack` or `publish` then (tried 2026-12-26), and both the script and the `hooks` command do nothing when it is either.
+  ones every repository has, and this repository's lint holds `cspell.config.mjs` to the Biome and ESLint configs the
+  owner's repositories share. CI installs without scripts, so there it runs the command's file with `node` from the
+  working tree, as the `commits` job does now. npm also runs `prepare` when a package is packed, as the tests do, or
+  published, as the release workflow does. npm sets `npm_command` to `pack` or `publish` then (tried 2026-12-26), and
+  both the script and the `hooks` command do nothing when it is either.
 - **SELF-2** husky, the .NET setup in CI, and the examples and tests of the husky and Husky.Net hooks go (owner: drop
   both).
 - **SELF-3** The tests install the packed package in scratch repositories, on Linux and Windows, as today. They cover at
@@ -311,7 +324,10 @@ The package has one command, `dabay6-commit-config`:
   - each refusal of SET-7, `allowBritish` both ways, and an exception that applies only in its files;
   - `check` on a pull request, a push and a range, and each part of it failing;
   - the same verdicts on what files contain from `check` and from cspell run with `cspell.config.mjs`;
-  - a repository that has another version of commitlint itself.
+    - a repository that has another version of commitlint itself;
+  - a pattern that names a folder, in `skip` and in an exception, with the same verdicts from `check` and cspell;
+  - a broad exception and a broad `skip` that change nothing for messages;
+  - `cspell:disable` with and without `cspell:enable`.
 
 ### Documentation
 
@@ -326,7 +342,7 @@ The package has one command, `dabay6-commit-config`:
   | the word list in `.cspell/` | `words` |
     | `words`, and dictionaries of its own | `words`, or an exception's `words` when only some files use them |
   | `ignoreWords` | `britishWords` for a word on the British list, `words` for any other |
-    | `dictionaries` that come with cspell | `dictionaries` in an exception, with `"files": ["**"]` for the whole repository |
+    | `dictionaries` that come with cspell | `dictionaries` in an exception, for the files that need it. No repository has one for all its files today |
   | `flagWords` | nothing: a word every repository should refuse goes on this package's list |
     | `ignorePaths` | `skip`, without what SPELL-54 already skips, and written from the root: cspell matches a name without a `/` in any folder, so `notes.md` becomes `**/notes.md` |
   | `overrides` | `exceptions` |
@@ -346,7 +362,8 @@ The package has one command, `dabay6-commit-config`:
 - **REL-50** This is released as 2.0.0, since every repository has to change its setup to take it (session's call, from
   the version policy).
 - **REL-51** The version policy gets two lines. **Major** also covers a release that changes a written file, or needs a
-  change to a settings file or a CI step. So a minor or patch update never needs `setup`, and never fails the setup part
+  change to a settings file or a CI step. It covers as well an update of cspell that drops a dictionary, or one that
+  makes `check` refuse more config files. So a minor or patch update never needs `setup`, and never fails the setup part
   of `check` (CI-51). A minor one can still refuse text, as today: a newly listed British spelling, or a change in
   cspell's dictionaries. Since `check` reads every file, that now shows in the update's own pull request. The policy for
   `cspell-lib` and the commitlint packages also covers `cspell` and `@commitlint/cli`, and Dependabot moves `cspell` and
@@ -417,8 +434,20 @@ The package has one command, `dabay6-commit-config`:
 
 ## Risks
 
-- **A bad release breaks commits in every repository that takes it.** Each pins an exact version and pins the one before
-  to get out, as today.
+- **A bad release breaks commits in every repository that takes it.** Each pins an exact version. Within 2.x it gets out
+  by pinning the one before, and taking out a setting that version does not have. From 2.0.0 back to 1.x it reverts the
+  pull request of its move, since the hooks and the old configs changed with it.
+- **Security.** `cspell.config.mjs` is code, and any tool that runs cspell in the repository runs it; the
+  `commitlint.config.mjs` it takes the place of was code too. git runs what a checked-out branch has in `.githooks/`, as
+  it did with husky, so a stranger's branch is to be read before it is checked out, as before. Nothing new is fetched or
+  sent, and commitlint and cspell already ran on every commit.
+- **Lost work.** `setup` overwrites only files with the package's mark, and edits only `package.json` and `.gitignore`,
+  both in git. It looks at everything first and writes last, so it either refuses with nothing changed or can be run
+  again. It never deletes.
+- **An install on an old branch turns the hooks off.** `core.hooksPath` is shared by all worktrees of a clone, so `npm
+  ci` on a branch from before the move points it back at husky's folder, and moved worktrees then accept commits
+  unchecked. Running `npm ci` in a moved one puts it right; `check` on a person's machine reports it; CI checks the pull
+  request in any case. It ends when a repository's last old branch does. The README's section on moving says so.
 - **A commit takes longer.** Measured 2026-12-26 on Linux: about 1.9 seconds for the message and 1.4 for one staged
   file. Every file of the largest repository (2,885 checked) takes about 15 to 18 seconds in CI. Accepted: the owner
   wants both checks on every commit.
