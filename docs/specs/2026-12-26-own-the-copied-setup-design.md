@@ -118,7 +118,7 @@ The package has one command, `dabay6-commit-config`:
   | `helpUrl` | a URL | this README's "Fixing a refused message" | the link printed under a refused message |
   | `allowBritish` | `true` or `false` | `false` | `true` accepts British spellings (SPELL-52) |
   | `words` | a list of words | none | the repository's own words, allowed in messages and files |
-  | `britishWords` | a list of words | none | words on the British list it has to keep, allowed in messages and files |
+  | `britishWords` | a list of words | none | words on the British list, or names that hold one, it has to keep, allowed in messages and files |
   | `skip` | a list of paths | none | files not to spell-check, beside the common ones (SPELL-54) |
   | `exceptions` | a list of exceptions (SET-3) | none | what only some files may contain |
 
@@ -188,15 +188,18 @@ The package has one command, `dabay6-commit-config`:
   but not `moulds` or `mould's`, which need entries of their own. That is how `ignoreWords` works today, which it
   replaces. A word there that is not on the British list is allowed too, and is no error, so that the list can change
   without making a settings file invalid.
+- **SPELL-53a** An entry in `britishWords` that holds anything but letters and apostrophes, such as `!COLOUR` or
+  `Main_Colour`, is matched exactly as written, capitals included, and allows nothing else. It is for fixed names in a
+  format or an interface. cspell's own `ignoreWords` cannot do this for `!COLOUR`: it does not see the `!`, and allowing
+  `COLOUR` lets every "colour" pass (tried 2026-12-26). The names of LDraw, a file format for brick models, are the case
+  at hand; the repositories that read it list them in their own settings (owner).
 - **SPELL-54** These are always skipped: anything under `node_modules`, lockfiles (`package-lock.json`,
   `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `Cargo.lock`, `uv.lock`, `poetry.lock`), `CHANGELOG.md`,
   `.gitignore`, `*.DotSettings`, all of them in any folder, and the settings file itself. Binary files are skipped too,
   as cspell tells them: by the file's name when it knows the type, otherwise by the content.
-- **SPELL-55** These are always allowed, since other projects own them and several repositories met them: the names
-  `!COLOUR`, `Main_Colour`, `Edge_Colour` and `Physical_Colour`, in those exact forms, from LDraw, a file format for
-  brick models that three of the six repositories use (session's call: always, not an option, since those three had
-  allowed them in three ways); calls of `cancelled()`, as in GitHub workflows, and of `is_cancelled()`; and GitHub's
-  status value `'cancelled'` in single quotes.
+- **SPELL-55** These are always allowed, since GitHub owns them and any repository with a workflow can meet them: calls
+  of `cancelled()`, and the status value `'cancelled'` in single quotes. Calls of `is_cancelled()`, the same name in
+  other projects' code, are allowed with them (session's call).
 - **SPELL-56** The values of `class`, `id` and `for` are checked in HTML and Vue files, and so is `v-for`. cspell skips
   them by default, `v-for` only because it ends in `for`. One repository found three British spellings there, and the
   package never took the fix. Tried 2026-12-26 on its 225 Vue files: checking them refuses nothing today.
@@ -328,6 +331,7 @@ The package has one command, `dabay6-commit-config`:
   - a commit refused for its message, for a staged file, and for a file's name; a partly staged file, judged by the
     staged part; `git commit -a` and `git commit <path>`;
   - a new worktree refusing until `npm ci`, and hooks that say what to run when Node or the package is missing;
+    - a name such as `!COLOUR` in `britishWords`, allowed while `COLOUR` and `colour` are refused;
   - each refusal of SET-7, `allowBritish` both ways, and an exception that applies only in its files;
   - `check` on a pull request, a push and a range, and each part of it failing;
   - the same verdicts on what files contain from `check` and from cspell run with `cspell.config.mjs`;
@@ -357,7 +361,7 @@ The package has one command, `dabay6-commit-config`:
   | `flagWords` | nothing: a word every repository should refuse goes on this package's list |
     | `ignorePaths` | `skip`, without what SPELL-54 already skips, and written from the root: cspell matches a name without a `/` in any folder, so `notes.md` becomes `**/notes.md` |
   | `overrides` | `exceptions` |
-  | `ignoreRegExpList` | nothing, for the names SPELL-55 allows; otherwise `words`, or `skip` for the file |
+  | `ignoreRegExpList` | nothing, for the names SPELL-55 allows; `britishWords` for a fixed name with a British word in it; otherwise `words`, or `skip` for the file |
   | `helpUrl` in `commitlint.config.mjs` | `helpUrl` |
   | the `spell` script, and the CI steps that ran it or `dabay6-commit-check` | the one CI step |
   | Dependabot's exceptions for commitlint and cspell | nothing |
