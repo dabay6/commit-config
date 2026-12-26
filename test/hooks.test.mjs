@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 
-import { configure, IDENTITY, LOCAL, makeConsumer, must, run } from './helpers.mjs';
+import { command, configure, IDENTITY, lint, LOCAL, makeConsumer, must, run } from './helpers.mjs';
 
 /** A scratch repository set up as the README says, and committed. */
 const FOLDER = makeConsumer();
@@ -128,6 +128,43 @@ test('both hooks read the settings as staged, and say so when the file on disk d
   refusedWith(git(['commit', '-m', GOOD]), 'commit-config.jsonc has changes that are not staged');
   must('git', ['add', 'commit-config.jsonc'], FOLDER);
   made(git(['commit', '-m', 'fix: add the qwxzt']));
+});
+
+test('staged settings no hook can use are refused, and the refusal ends by saying the file on disk differs (HOOK-53)', () => {
+  const unstaged =
+    'commit-config.jsonc has changes that are not staged, so they were not used: stage it, then commit again.';
+  const wrong = [
+    [{ word: ['qwxzt'] }, '"word" is not a setting'],
+    [{ exceptions: [{ dictionaries: ['qwxzt'], files: ['*.md'] }] }, '"qwxzt" in "dictionaries" is not a dictionary'],
+  ];
+
+  for (const [settings, problem] of wrong) {
+    configure(FOLDER, settings);
+    must('git', ['add', 'commit-config.jsonc'], FOLDER);
+
+    const same = git(['commit', '-m', GOOD]);
+
+    refusedWith(same, problem);
+    assert.ok(!same.output.includes(unstaged), same.output);
+    configure(FOLDER, { words: ['qwxzt'] });
+
+    const differs = git(['commit', '-m', GOOD]);
+
+    refusedWith(differs, problem);
+    assert.ok(differs.output.trimEnd().endsWith(unstaged), differs.output);
+  }
+
+  configure(FOLDER, { word: ['qwxzt'] });
+  must('git', ['add', 'commit-config.jsonc'], FOLDER);
+  configure(FOLDER, { words: ['qwxzt'] });
+  assert.ok(lint(FOLDER, GOOD).output.trimEnd().endsWith(unstaged));
+  must('git', ['add', 'commit-config.jsonc'], FOLDER);
+  configure(FOLDER, { word: ['qwxzt'] });
+
+  const checked = command(FOLDER, ['check']);
+
+  refusedWith(checked, '"word" is not a setting');
+  assert.ok(!checked.output.includes(unstaged), checked.output);
 });
 
 test('settings not yet in git are read from disk, and without any the commit is refused (HOOK-53)', () => {
