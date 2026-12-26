@@ -9,7 +9,8 @@ the brainstorm, this spec's approval and the validation. No issue.
 1.0 spec**) and four later specs. [What this replaces](#what-this-replaces) lists the requirements that no longer hold.
 
 "The session" is the AI coding session that wrote this spec with the owner. "Session's call" marks a choice it made;
-"(owner)" marks one the owner made. "A repository" is one that uses this package.
+"(owner)" marks one the owner made. "A repository" is one that uses this package. "The British list" is the package's
+list of British spellings, each with the American one to write, in `cspell-base.json`.
 
 ## Intent
 
@@ -173,7 +174,8 @@ The package has one command, `dabay6-commit-config`:
   dictionary added 538 are, and with the list's own words allowed as well none is.
 - **SPELL-53** A word in `britishWords` is allowed in that form only, in upper or lower case: `mould` allows `Mould`,
   but not `moulds` or `mould's`, which need entries of their own. That is how `ignoreWords` works today, which it
-  replaces.
+  replaces. A word there that is not on the British list is allowed too, and is no error, so that the list can change
+  without making a settings file invalid.
 - **SPELL-54** These are always skipped: anything under `node_modules`, lockfiles (`package-lock.json`,
   `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `Cargo.lock`, `uv.lock`, `poetry.lock`), `CHANGELOG.md`,
   `.gitignore`, `*.DotSettings`, all of them in any folder, and the settings file itself. Files that git treats as
@@ -215,10 +217,11 @@ The package has one command, `dabay6-commit-config`:
   index does not hold the file yet, as right after `setup`, they read it from disk; when it is not there either, they
   refuse the commit and say to run `setup`. It works for `git commit -a` and `git commit <path>`, for which git gives
   the hook a temporary index.
-- **HOOK-54** `hooks`, run by `prepare`, sets `core.hooksPath` to `.githooks` for the repository, replacing what husky
-  left there. Outside a git checkout it prints one line and succeeds. An install that leaves out development
-  dependencies (`npm ci --omit=dev`) has no such command, and npm then fails, as it does with husky today: such an
-  install needs `--ignore-scripts` too, and the README says so. None of the six repositories installs that way.
+- **HOOK-54** `hooks`, run by `prepare`, sets `core.hooksPath` to `.githooks`, replacing what husky left there. The
+  setting is the clone's, shared by all its worktrees. Outside a git checkout it prints one line and succeeds. An
+  install that leaves out development dependencies (`npm ci --omit=dev`) has no such command, and npm then fails, as it
+  does with husky today: such an install needs `--ignore-scripts` too, and the README says so. None of the six
+  repositories installs that way.
 - **HOOK-55** What this gives, and the README says: a new clone checks nothing until `npm ci` has run there, as today. A
   new worktree (a second checkout made with `git worktree add`) refuses commits until `npm ci` has run in it, which with
   husky it did not. `npm ci --ignore-scripts` turns no hook on.
@@ -228,7 +231,7 @@ The package has one command, `dabay6-commit-config`:
 ### Setup
 
 - **SETUP-1** `npx --no-install dabay6-commit-config setup`, run at the repository's root after installing the package,
-  writes the written files, and turns the hooks on in that checkout. Run again with nothing to change, it changes
+  writes the written files, and turns the hooks on (HOOK-54). Run again with nothing to change, it changes
   nothing and says so.
 - **SETUP-2** When there is no `commit-config.jsonc`, it writes one with only `$schema`. It never changes an existing
   one.
@@ -269,11 +272,12 @@ The package has one command, `dabay6-commit-config`:
   block says that the checkout needs `fetch-depth: 0`. The job must run on pull requests, and may run on pushes too.
 - **CI-51** `check` runs three parts, always all of them, and fails when any does:
   1. **Setup:** the settings file is there and right (SET-7); each written file is what this version writes, line
-     endings aside; both hooks are executable in git; `prepare` in `package.json` contains `dabay6-commit-config hooks`
-     or `dabay6-commit-config.mjs hooks`, alone or among other commands; and no other cspell or commitlint config is at
-     the root, since people and tools would believe it: any file with a name that cspell or commitlint looks for by
-     itself, such as `cspell.json`, `.cspell.yaml`, `commitlint.config.mjs` or `.commitlintrc`, but for
-     `cspell.config.mjs`.
+     endings aside; both hooks are executable in git; `prepare` in `package.json` contains `dabay6-commit-config hooks`,
+     or `dabay6-commit-config.mjs hooks` for a repository that starts the command by its file, as this one does
+     (SELF-1), alone or among other commands; and no other cspell or commitlint config is at the root, since people and
+     tools would believe it: any file with a name that cspell or commitlint looks for by itself, such as `cspell.json`,
+     `.cspell.yaml`, `commitlint.config.mjs` or `.commitlintrc`, but for `cspell.config.mjs`. In `package.json`, which
+     both also read, a `cspell` or `commitlint` key is refused in the same way.
   2. **Files:** every file git tracks, and its path, dot folders included, as it is on disk.
   3. **Messages:** on a pull request, each commit the head has and the base branch does not, as `dabay6-commit-check`
      does today, with the same check that the history is there. On any other event it says in one line that there are no
@@ -282,8 +286,9 @@ The package has one command, `dabay6-commit-config`:
   @dabay6/commit-config 2.0.0 writes: run "npx --no-install dabay6-commit-config setup" and commit the result.`
 - **CI-53** For the files it prints how many were checked and how many skipped, so a `skip` that is too wide shows. A
   `skip` that leaves no file to check is refused, since the spell check is always on.
-- **CI-54** A person can run the same command before pushing. It exits with 0 when all is well, 1 when something was
-  refused, and 2 for wrong arguments.
+- **CI-54** A person can run the same command before pushing. It then checks the setup and the files, and messages only
+  with `--from` and `--to`, such as `--from origin/main --to HEAD`. It exits with 0 when all is well, 1 when something
+  was refused, and 2 for wrong arguments.
 
 ### This repository
 
@@ -293,8 +298,8 @@ The package has one command, `dabay6-commit-config`:
   folder to the repository's root, followed by `node bin/dabay6-commit-config.mjs hooks`. The written files are then the
   ones every repository has, and the package holds no special case for this one. CI installs without scripts, so there
   it runs the command's file with `node` from the working tree, as the `commits` job does now. npm also runs `prepare`
-  when a package is packed, and the tests pack. npm sets `npm_command` to `pack` then (tried 2026-12-26), and both the
-  script and the `hooks` command do nothing when it is.
+  when a package is packed, as the tests do, or published, as the release workflow does. npm sets `npm_command` to
+  `pack` or `publish` then (tried 2026-12-26), and both the script and the `hooks` command do nothing when it is either.
 - **SELF-2** husky, the .NET setup in CI, and the examples and tests of the husky and Husky.Net hooks go (owner: drop
   both).
 - **SELF-3** The tests install the packed package in scratch repositories, on Linux and Windows, as today. They cover at
@@ -321,7 +326,7 @@ The package has one command, `dabay6-commit-config`:
   | the word list in `.cspell/` | `words` |
     | `words`, and dictionaries of its own | `words`, or an exception's `words` when only some files use them |
   | `ignoreWords` | `britishWords` for a word on the British list, `words` for any other |
-  | `dictionaries` that come with cspell | `dictionaries` in an exception |
+    | `dictionaries` that come with cspell | `dictionaries` in an exception, with `"files": ["**"]` for the whole repository |
   | `flagWords` | nothing: a word every repository should refuse goes on this package's list |
     | `ignorePaths` | `skip`, without what SPELL-54 already skips, and written from the root: cspell matches a name without a `/` in any folder, so `notes.md` becomes `**/notes.md` |
   | `overrides` | `exceptions` |
@@ -369,7 +374,9 @@ The package has one command, `dabay6-commit-config`:
     `cspell.json`, and commits through husky and Husky.Net (now SELF-3). Testing the packed package, the rules' cases,
     and Linux and Windows stand.
   - DOC-1 and DOC-3, on the two configs, the two hooks and the word list (now DOC-50 and SPELL-59).
-  - REL-2 and REL-2a, which REL-51 adds to.
+    - RULE-2, on setting `helpUrl` in a commitlint config (now SET-2).
+  - REL-2 and REL-2a, which REL-51 adds to, and REL-4, on a repository's own spell script showing new findings: `check`
+    does now.
 - In the two British-list specs of 2026-12-18 and 2026-12-19: what DOC-11, DOC-12 and DOC-21 say about `ignoreWords` and
   the word list, which `britishWords` and `words` replace. The rest stands.
 - PKG-5 stands: the package has no install scripts, and `prepare` is the repository's own.
