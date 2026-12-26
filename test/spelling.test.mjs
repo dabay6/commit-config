@@ -1,6 +1,7 @@
 // cspell:ignore exmaple qwxzt colour
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -57,4 +58,23 @@ test('files are read in the encoding their first bytes name, and binary and miss
     refused: ['colour', 'colour', 'colour'],
     skipped: 2,
   });
+});
+
+test('a config that another user left in the shared temp folder is not read (SET-8)', () => {
+  const planted = join(FOLDER, 'dabay6-commit-config', 'no-settings', 'cspell');
+  const code = `
+    const { cspell } = await import('#lib/cspell-lib.mjs');
+    console.log(JSON.stringify(await cspell.getGlobalSettingsAsync()));
+  `;
+
+  mkdirSync(planted, { recursive: true });
+  writeFileSync(join(planted, 'cspell.json'), '{ "words": ["qwxzt"] }');
+
+  const settings = execFileSync(process.execPath, ['--input-type=module', '--eval', code], {
+    cwd: import.meta.dirname,
+    encoding: 'utf8',
+    env: { ...process.env, TEMP: FOLDER, TMP: FOLDER, TMPDIR: FOLDER },
+  });
+
+  assert.doesNotMatch(settings, /qwxzt/u);
 });
