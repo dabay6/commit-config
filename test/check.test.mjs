@@ -213,7 +213,7 @@ test('a written file that differs is named with the version and what to run, lin
   changing(
     'cspell.config.mjs',
     (text) => {
-      return text.replaceAll('\n', '\r\n');
+      return text.replaceAll(/\r?\n/gu, '\r\n');
     },
     () => {
       const { output, status } = check();

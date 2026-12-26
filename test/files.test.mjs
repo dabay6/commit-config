@@ -287,7 +287,7 @@ test('submodules, symbolic links and files deleted on disk are left out (CI-51)'
 
   put({ 'gone.md': 'The qwxzt.\n', 'now-file/note.md': 'Text.\n', 'now-folder': 'Text.\n' });
 
-  const blob = must('git', ['hash-object', '-w', 'gone.md'], FOLDER).trim();
+  const blob = must('git', ['rev-parse', 'HEAD:package.json'], FOLDER).trim();
   const head = must('git', ['rev-parse', 'HEAD'], FOLDER).trim();
 
   must('git', ['update-index', '--add', '--cacheinfo', `120000,${blob},colour-link`], FOLDER);
