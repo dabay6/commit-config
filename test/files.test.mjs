@@ -258,6 +258,11 @@ test('a comment that turns the check off needs one that turns it back on (SET-9)
   assert.ok(problems[0].startsWith('note.md:2:6: the spell check is turned off here and never back on'), problems[0]);
   put({ 'note.md': `Text.\n<!-- ${OFF} -->\nThe qwxzt.\n<!-- spell-checker:enable -->\n` });
   assert.equal(check().problems.length, 1);
+  // At the very end of a file, neither the plain word nor another prefix turns it back on.
+  put({ 'note.md': `Text.\n${OFF}\nThe word enable`, 'other.md': `Text.\n${OFF}\nspell-checker:enable` });
+  assert.equal(check().problems.length, 2);
+  put({ 'note.md': `Text.\n${OFF}\nThe qwxzt.\n${ON}`, 'other.md': 'Text.\n' });
+  assert.deepEqual(check().problems, []);
   put({ 'note.md': `The qwxzt. <!-- ${OFF}-line -->\n<!-- cspell:ignore frobnak -->\nThe frobnak.\n` });
   assert.deepEqual(check().problems, []);
 });
