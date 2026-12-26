@@ -110,7 +110,8 @@ fix possible.
 - **TEST-41a** In the old repository, after both steps, the test checks that:
   - `@commitlint/cli` is at the lowest version, read from this package's `package.json`, and none of `@commitlint/lint`,
     `load`, `parse`, `resolve-extends` and `rules`, the packages that load the config, read the message and hold the
-    rules, is newer than that. npm may move the others, as it does `types`;
+    rules, is newer than that, read from the repository's top-level `node_modules/@commitlint/`, not from
+    the copy inside this package. npm may move the others, as it does `types`;
   - a good message passes, and so does one with a `!`, such as `feat!: drop the old reader`, since
     `header-breaking-change` is about breaking changes and must not refuse the right way to mark one;
   - a good message with a body and a footer passes with no warning, and the same message without the blank line before its
@@ -154,6 +155,8 @@ fix possible.
   for a release of this package.
 - **Turning `header-breaking-change` off in the package's config.** Not possible: commitlint stops on a rule with no
   code even when it is off.
+- **Adding the dependency without the plugin object.** Rejected (session's call): the fix would then depend on where the
+  package manager puts the copies. It works only where the repository's own copy gets replaced (PKG-41).
 - **Shipping only the code of the rules the config turns on.** In its favor, a repository that turns on another of
   commitlint's rules itself would keep its own commitlint's code for that one. Rejected (session's call): picking the
   rules out takes more code, and serves only repositories that add rules of their own, which the README tells them not
@@ -178,6 +181,10 @@ fix possible.
   If a later rule needs something an older one does not provide, it could misjudge messages. TEST-41 runs the
   shipped rules on the lowest commitlint allowed, its parser included; if it fails after an update, that is when the
   peer range has to rise.
+- **The shipped rules' own helpers are not pinned.** `@commitlint/rules` takes `@commitlint/ensure`, `message`,
+  `to-lines` and `types` by caret range, so a new version of one could change a verdict with no release of this package.
+  Accepted (session's call), as the 1.0 spec accepts it for cspell's dictionaries: a repository's lockfile holds them,
+  and the README already says to install with `npm ci`.
 - **The two pins drift apart.** Dependabot moves them together, and TEST-40 fails if the config names a rule the shipped
   code lacks.
 - **TEST-41 stops testing the lowest version,** because npm brings in newer packages. TEST-41a checks the installed
