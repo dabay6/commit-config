@@ -1,14 +1,13 @@
 // cspell:ignore chekc qwxzt zorbleflux frobnak colour colours zorblax gibberishx abbort cacelled programm
 // cspell:ignore Behaviour's
 import assert from 'node:assert/strict';
-import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { stripVTControlCharacters } from 'node:util';
 
-import { lint, makeConsumer, run } from './helpers.mjs';
+import { configure, cspell, lint, makeConsumer } from './helpers.mjs';
 
-/** A scratch consumer with the package installed from its tarball and an `extends`-only config (TEST-1, TEST-2). */
+/** A scratch repository with the package installed from its tarball and set up (SELF-3). */
 const FOLDER = makeConsumer();
 
 after(() => {
@@ -31,7 +30,7 @@ const passes = (message) => {
  *
  * @param {string} message - The message.
  * @param {string} rule - The rule's name.
- * @returns {string} What commitlint printed, without the colors it adds in CI.
+ * @returns {string} What was printed.
  */
 const refused = (message, rule) => {
   const { output, passed } = lint(FOLDER, message);
@@ -39,11 +38,11 @@ const refused = (message, rule) => {
   assert.ok(!passed, `${message} passed`);
   assert.ok(output.includes(`[${rule}]`), output);
 
-  return stripVTControlCharacters(output);
+  return output;
 };
 
 /**
- * Whether the consumer's own cspell accepts a text in a `.txt` file, as its file spell script would check it.
+ * Whether cspell itself accepts a text in a `.txt` file.
  *
  * @param {string} text - The file's text.
  * @returns {boolean} Whether cspell found nothing.
@@ -51,15 +50,11 @@ const refused = (message, rule) => {
 const fileSpells = (text) => {
   writeFileSync(join(FOLDER, 'words.txt'), `${text}\n`);
 
-  const ran = run(
-    process.execPath,
-    [join(FOLDER, 'node_modules', 'cspell', 'bin.mjs'), '--no-progress', '--no-summary', 'words.txt'],
-    FOLDER
-  );
+  const { passed } = cspell(FOLDER, ['words.txt']);
 
   rmSync(join(FOLDER, 'words.txt'));
 
-  return ran.status === 0;
+  return passed;
 };
 
 /** A subject of exactly 72 characters, of real words. */
@@ -165,7 +160,7 @@ test("a refusal names the rule and its limit, the body-line rule the line and le
   assert.ok(body.includes('81'), body);
 });
 
-test("a word in the consumer's own list passes in a message (RULE-3, SPELL-2)", () => {
+test("a word in the repository's own words passes in a message (SET-2)", () => {
   passes('fix: add the zorblax check\n');
 });
 
@@ -202,70 +197,54 @@ test('a refusal never names a spelling the check itself refuses (MSG-1, MSG-2)',
   assert.ok(refused('fix: add the programm\n', 'cspell/subject').includes('subject: programm (use program) ['));
 });
 
-test('a listed word passes through ignoreWords, not through the word list, in messages and files (DOC-11)', () => {
-  const config = join(FOLDER, 'cspell.json');
-  const words = join(FOLDER, '.cspell', 'project-words.txt');
-  const savedConfig = readFileSync(config, 'utf8');
-  const savedWords = readFileSync(words, 'utf8');
-
+test('a listed word passes through britishWords, not through words, in messages and files (SET-7a, SPELL-53)', () => {
   try {
-    writeFileSync(words, `${savedWords}colour\n`);
-    refused('fix: fix the colour\n', 'cspell/subject');
+    configure(FOLDER, { words: ['colour'] });
+
+    const output = refused('fix: fix the colour\n', 'cspell/subject');
+
+    assert.ok(output.includes('"words" does not allow a word on the British list: colour.'), output);
     assert.equal(fileSpells('fix the colour'), false);
 
-    writeFileSync(words, savedWords);
-    writeFileSync(config, JSON.stringify({ ...JSON.parse(savedConfig), ignoreWords: ['colour'] }));
+    configure(FOLDER, { britishWords: ['colour'] });
     passes('fix: fix the colour\n');
     passes('fix: Colour the line\n');
     assert.equal(fileSpells('fix the colour'), true);
     refused('fix: fix the colours\n', 'cspell/subject');
   } finally {
-    writeFileSync(config, savedConfig);
-    writeFileSync(words, savedWords);
+    configure(FOLDER, { words: ['zorblax'] });
   }
 });
 
-test("without the consumer's config the commit settings apply alone (RULE-3)", () => {
-  const config = join(FOLDER, 'cspell.json');
-  const parked = join(FOLDER, 'cspell.parked');
+test('a refused message ends with how to fix each kind of word, beside the help link (SPELL-59, HOOK-52)', () => {
+  const british = refused('fix: fix the colour\n', 'cspell/subject');
 
-  renameSync(config, parked);
+  assert.ok(british.includes('Get help: https://github.com/dabay6/commit-config#fixing-a-refused-message'), british);
+  assert.ok(british.includes('Write the American spelling.'), british);
+  assert.ok(!british.includes('Correct a misspelled word.'), british);
+  assert.ok(refused('fix: add the qwxzt\n', 'cspell/subject').includes('Correct a misspelled word.'));
+  assert.ok(!refused('add the missing check\n', 'type-empty').includes('commit-config.jsonc'));
+});
 
+test('helpUrl changes the link under a refused message (SET-2)', () => {
   try {
-    refused('fix: fix the colour of the line\n', 'cspell/subject');
-    passes('fix: read `qwxzt` before the rest\n');
-    refused('fix: add the zorblax check\n', 'cspell/subject');
+    configure(FOLDER, { helpUrl: 'https://example.com/help' });
+
+    const output = refused('Add the missing check\n', 'type-empty');
+
+    assert.ok(output.includes('Get help: https://example.com/help'), output);
   } finally {
-    renameSync(parked, config);
+    configure(FOLDER, { words: ['zorblax'] });
   }
 });
 
-test("a message is refused when the consumer's cspell config cannot be loaded (RULE-3)", () => {
-  const config = join(FOLDER, 'cspell.json');
-  const saved = readFileSync(config, 'utf8');
-
-  writeFileSync(config, '{ not json');
-
+test('a skip and an exception for every file change nothing for messages (SET-3)', () => {
   try {
-    const output = refused('fix: add the missing check\n', 'cspell/subject');
-
-    assert.ok(output.includes('The spell check could not load the cspell config'), output);
+    configure(FOLDER, { exceptions: [{ britishWords: ['colour'], files: ['**'], words: ['qwxzt'] }], skip: ['**'] });
+    refused('fix: fix the colour\n', 'cspell/subject');
+    refused('fix: add the qwxzt\n', 'cspell/subject');
+    passes('fix: add the missing check\n');
   } finally {
-    writeFileSync(config, saved);
-  }
-});
-
-test("a message is refused when the consumer's cspell config skips it (RULE-3)", () => {
-  const config = join(FOLDER, 'cspell.json');
-  const saved = readFileSync(config, 'utf8');
-
-  writeFileSync(config, JSON.stringify({ ...JSON.parse(saved), ignorePaths: ['COMMIT_EDITMSG'] }));
-
-  try {
-    const output = refused('fix: add the missing check\n', 'cspell/subject');
-
-    assert.ok(output.includes("The repository's cspell config skips the commit message"), output);
-  } finally {
-    writeFileSync(config, saved);
+    configure(FOLDER, { words: ['zorblax'] });
   }
 });
