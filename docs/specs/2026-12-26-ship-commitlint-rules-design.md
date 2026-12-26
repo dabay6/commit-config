@@ -12,8 +12,7 @@ requiring commitlint 21.3.0, which this spec replaces (see Alternatives consider
 pinned to an exact version, and RULE-3 that the package's rules sit in one plugin object.
 
 "The session" is the AI coding session that wrote this spec with the owner. "Session's call" marks a choice it made;
-"(owner)" marks one the owner made. "The idea review" is the read three fresh reviewers gave the idea before this spec
-was written.
+"(owner)" marks one the owner made.
 
 ## Intent
 
@@ -67,7 +66,8 @@ fix possible.
 - Changing which messages pass. The rules, their limits, the British list, the hooks and the CI check stay as they are.
 - Changing the peer range, or the README's Install section and its command.
 - Moving yakshaver, yakshaver-pack or biome-config onto the package. Each has its own work item.
-- Moving the `1.2.0` in the README's .NET example (session's call): it sits beside `@commitlint/cli` 21.3.0, which works.
+- Moving the `1.2.0` in the README's .NET example (session's call): it sits beside `@commitlint/cli` 21.3.0,
+  which works.
 
 **Anti-goals,** failures even if it technically works:
 
@@ -82,41 +82,57 @@ fix possible.
   config-conventional is pinned to (owner). The two numbers need not stay equal, since commitlint does not release every
   package at every version; what must hold is TEST-40.
 - **PKG-41** The config's one plugin object in `index.mjs` holds every rule `@commitlint/rules` exports, beside the
-  spell-check rules and the body-line rule (owner). The package's own rules win if a name is ever in both (session's
-  call).
+  spell-check rules (`spell.mjs`) and the package's own `body-line-length` rule (`plugin.mjs`) (owner). The package's own
+  rules win if a name is ever in both (session's call). The dependency alone is not enough. To satisfy it, npm often
+  moves the repository's `@commitlint/rules` up to 21.3.0, which would end the crash by itself, but not where the
+  repository holds that package at an older version: there npm installs a second copy inside this package, which
+  commitlint sees only through the plugin object. The session measured both cases.
 
 ### Tests
 
 - **TEST-40** A test checks that every rule named in config-conventional's settings or in the package's own has code in
   the package's plugin object, and names each rule that has none. Rules that are turned off count too, since commitlint
-  also stops on those. The test installs nothing, so it fails in the Dependabot pull request that brings a mismatch.
-- **TEST-41** A test runs the packed package in a scratch repository, set up as the other tests set one up, but whose
-  commitlint is the whole set of packages as it stood at the lowest version the peer range allows, 21.2.0 today. It
-  checks that:
-  - the repository's `@commitlint/cli` is at the peer range's lowest version, read from `package.json`, and its `lint`,
-    `load`, `parse` and `rules` are the ones of that time, so the test cannot pass on newer ones;
-  - a good message passes, and so does one with a `!`, such as `feat!: drop the old reader`;
+  also stops on those. It reads the two pinned versions installed in this repository, so when a Dependabot pull request
+  moves them to a pair that does not match, that pull request's CI fails.
+- **TEST-41** A test runs the packed package in **the old repository**: a scratch repository set up as the other tests set
+  one up (`makeConsumer` in `test/helpers.mjs`), except that its commitlint is the one that stood at the lowest version
+  the peer range allows (**the lowest version**, 21.2.0 today). It is made in two steps, which the session ran:
+  1. `npm install --save-exact --before=2026-07-01 @commitlint/cli@21.2.0 @commitlint/rules@21.2.0`. `--before` makes npm
+     take only versions published by that date, which is after 21.2.0 and before 21.2.1 (2026-07-08), so every other
+     commitlint package is of that time too. Naming `@commitlint/rules` keeps npm from moving it (PKG-41); without that
+     the test would pass even if the plugin object did not hold the rules.
+  2. A plain `npm install` of the packed package.
+- **TEST-41a** In the old repository, after both steps, the test checks that:
+  - `@commitlint/cli` is at the lowest version, read from this package's `package.json`, and none of `@commitlint/lint`,
+    `load`, `parse`, `resolve-extends` and `rules`, the packages that load the config, read the message and hold the
+    rules, is newer than that. npm may move the others, as it does `types`;
+  - a good message passes, and so does one with a `!`, such as `feat!: drop the old reader`, since
+    `header-breaking-change` is about breaking changes and must not refuse the right way to mark one;
   - a message with an unknown type is refused with `[type-enum]`;
   - a message starting `BREAKING CHANGE:` is refused with `[header-breaking-change]`, which shows the shipped rule runs.
+- **TEST-41b** The date and the two versions stand together in the test, with a comment saying that whoever changes the
+  peer range's lowest version changes them too, and that `npm view @commitlint/cli time` lists the publish dates. The
+  first check of TEST-41a fails until they do.
 
 ### Releases
 
 - **REL-40** An update of `@commitlint/rules` follows the 1.0 spec's REL-2a as config-conventional does (session's
-  call): one that tightens a rule the package keeps is major, one that loosens it minor, any other a patch. The README's
+  call): one that tightens a rule the config turns on is major, one that loosens such a rule minor, and any other, such as
+  a change to a rule the config never turns on, a patch. The README's
   "Versions and releases" section names it beside `@commitlint/config-conventional`. Dependabot already moves both in
   one pull request, through the `@commitlint/*` group in `.github/dependabot.yml`.
 - **REL-41** This change is released as a patch, from a `fix` commit (session's call): it refuses no message that passed
-  before. 21.3.0 is the newest commitlint (checked 2026-12-26), so no repository runs newer rules than the
-  package ships.
+  before. 21.3.0 is the newest commitlint (checked 2026-12-26), so no repository runs newer rules than the package
+  ships.
 
 ### The live check
 
 - **LIVE-40** The live check, the steps a person follows to see the change working, runs in a scratch folder with its
-  own home folder, and needs Node, git and network access to npm. It makes a repository with the README's setup and
-  husky hook, and with commitlint's packages as they stood at 21.2.0, as in TEST-41. With 1.2.2 installed, committing
-  `fix: add the missing check` fails with the `RangeError`. With this branch's packed package installed in its place,
-  and the repository's own commitlint unchanged, the same commit succeeds and `nope: add the missing check` is refused
-  with `[type-enum]`.
+  own home folder, and needs Node, git and network access to npm. It makes the old repository by TEST-41's two steps,
+  with the published 1.2.2 in the second, and adds the README's config, cspell settings and husky hook. Committing
+  `fix: add the missing check` there fails with the `RangeError`. Then this branch's packed package is installed in place
+  of 1.2.2. `npm ls @commitlint/rules` shows the repository's own copy still at 21.2.0, the same commit succeeds, and
+  `nope: add the missing check` is refused with `[type-enum]`.
 
 ## Alternatives considered
 
@@ -127,9 +143,10 @@ fix possible.
   for a release of this package.
 - **Turning `header-breaking-change` off in the package's config.** Not possible: commitlint stops on a rule with no
   code even when it is off.
-- **Shipping only the code of the rules the config turns on.** Rejected (session's call): the names can be read from
-  the settings in code, and a rule a repository turns on itself would then keep its own commitlint's code. But that is
-  more code for a case the README tells repositories not to create: their config extends the package and adds nothing.
+- **Shipping only the code of the rules the config turns on.** In its favor, a repository that turns on another of
+  commitlint's rules itself would keep its own commitlint's code for that one. Rejected (session's call): picking the
+  rules out takes more code, and serves only repositories that add rules of their own, which the README tells them not
+  to do.
 - **Leaving `header-breaking-change` out of the settings the package passes on,** or going back to
   config-conventional 21.2.x, which lacks it. Smaller, and no message would get through that is refused today: a header
   starting `BREAKING CHANGE:` has no type, so `[type-empty]` refuses it too, and only the clearer wording would be lost.
@@ -147,23 +164,18 @@ fix possible.
   covers that mix ahead of time. Accepted (session's call): the peer range keeps it within major 21, and the same
   Dependabot group updates commitlint here, where the tests then run both at the new version.
 - **A shipped rule meets an older commitlint.** The rules run on the message as the repository's commitlint parsed it.
-  If a later rule needs something an older one does not provide, it could misjudge messages. TEST-41 runs the shipped rules
-  on the lowest commitlint allowed, its parser included; if it fails after an update, that is when the peer
-  range has to rise.
+  If a later rule needs something an older one does not provide, it could misjudge messages. TEST-41 runs the
+  shipped rules on the lowest commitlint allowed, its parser included; if it fails after an update, that is when the
+  peer range has to rise.
 - **The two pins drift apart.** Dependabot moves them together, and TEST-40 fails if the config names a rule the shipped
   code lacks.
-- **TEST-41 stops testing the lowest version,** because npm brings in newer packages. It checks the installed versions
-  first.
+- **TEST-41 stops testing the lowest version,** because npm brings in newer packages. TEST-41a checks the installed
+  versions first.
 - **Security and data loss:** none new. `@commitlint/rules` is already installed in every repository that uses the
   package, from the same publisher; this adds a second copy only where the versions differ.
 
 ## Left to the builder
 
-- How TEST-41 gets the old commitlint. The session reproduced the crash in two steps: `npm install` of
-  `@commitlint/cli` 21.2.0 with npm's `--before=2026-07-01`, which takes only versions published by that date (21.2.1
-  came on 2026-07-08), then a plain install of the package, which left the repository's `lint`, `load`, `parse` and
-  `rules` at 21.2.0. Naming exact versions of those packages in one install is simpler but not enough: others, such as
-  `@commitlint/resolve-extends`, which merges the config, would come in at the newest. The date moves when the peer range's lowest version does; the test's version check says so.
-- Whether `makeConsumer` in `test/helpers.mjs` takes a parameter for that, and which test files the two tests go in.
+- Whether `makeConsumer` takes a parameter for the old repository, and which test files the two tests go in.
 - The README's wording, within REL-40.
 - The comment on the plugin object in `index.mjs`.
