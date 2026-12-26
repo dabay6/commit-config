@@ -1,6 +1,6 @@
 // cspell:ignore monkeyc
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -189,13 +189,16 @@ test('the config files check refuses are the ones held here (SELF-3, REL-51)', (
   assert.deepEqual([...CONFIG_FILES].sort(), CONFIGS);
 });
 
-test('a config is named once where names of another case are the same file, as on Windows (CI-51)', () => {
+test('a config is named as the disk has it, whether or not the disk ignores case (CI-51)', () => {
   const folder = mkdtempSync(join(tmpdir(), 'commit-config-case-'));
 
   try {
-    writeFileSync(join(folder, 'cspell.json'), '{}');
     writeFileSync(join(folder, 'cSpell.json'), '{}');
-    assert.equal(otherConfigs(folder, '{}').length, 1);
+    assert.deepEqual(otherConfigs(folder, '{}'), ['cSpell.json']);
+
+    // A second file where case matters, the same one where it does not.
+    writeFileSync(join(folder, 'cspell.json'), '{}');
+    assert.deepEqual(otherConfigs(folder, '{}').sort(), readdirSync(folder).sort());
   } finally {
     rmSync(folder, { force: true, recursive: true });
   }
