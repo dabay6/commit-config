@@ -32,6 +32,10 @@
     "./cspell-commit.json": "./cspell-commit.json",
     "./package.json": "./package.json"
   },
+  "imports": {
+    "#lib/*": "./lib/*",
+    "#root/*": "./*"
+  },
   "bin": {
     "dabay6-commit-check": "bin/dabay6-commit-check.mjs"
   },
@@ -54,7 +58,9 @@
   "dependencies": {
     "@commitlint/config-conventional": "21.3.0",
     "@commitlint/rules": "21.3.0",
-    "cspell-lib": "10.7.0"
+    "ajv": "8.21.0",
+    "cspell-lib": "10.7.0",
+    "jsonc-parser": "3.3.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
