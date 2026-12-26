@@ -1,14 +1,13 @@
 {
   "name": "@dabay6/commit-config",
   "version": "1.2.3",
-  "description": "Shared commitlint and cspell config for dabay6 repositories: Conventional Commits rules, American spelling, and a pull request commit check.",
+  "description": "Shared commit message and spelling checks for dabay6 repositories: Conventional Commits rules, American spelling, git hooks and a CI check, set up by one command.",
   "keywords": [
     "commitlint",
     "commitlint-config",
     "conventional-commits",
     "cspell",
     "spelling",
-    "husky",
     "dabay6"
   ],
   "type": "module",
@@ -27,9 +26,7 @@
   "homepage": "https://github.com/dabay6/commit-config#readme",
   "bugs": "https://github.com/dabay6/commit-config/issues",
   "exports": {
-    ".": "./index.mjs",
-    "./cspell-base.json": "./cspell-base.json",
-    "./cspell-commit.json": "./cspell-commit.json",
+    "./cspell": "./cspell.mjs",
     "./package.json": "./package.json"
   },
   "imports": {
@@ -37,38 +34,38 @@
     "#root/*": "./*"
   },
   "bin": {
-    "dabay6-commit-check": "bin/dabay6-commit-check.mjs"
+    "dabay6-commit-config": "bin/dabay6-commit-config.mjs"
   },
   "files": [
     "bin",
+    "lib",
+    "templates",
+    "cspell.mjs",
     "index.mjs",
     "plugin.mjs",
     "spell.mjs",
     "cspell-base.json",
-    "cspell-commit.json"
+    "cspell-commit.json",
+    "settings.schema.json"
   ],
   "scripts": {
-    "lint": "biome check . && eslint . && cspell --no-progress .",
-    "prepare": "husky",
+    "lint": "biome check . && eslint .",
+    "prepare": "node scripts/link-self.mjs && node bin/dabay6-commit-config.mjs hooks",
     "test": "node --test"
   },
-  "peerDependencies": {
-    "@commitlint/cli": ">=21.2.0 <22"
-  },
   "dependencies": {
+    "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "@commitlint/rules": "21.3.0",
+    "@commitlint/format": "21.3.0",
     "ajv": "8.21.0",
+    "cspell": "10.7.0",
     "cspell-lib": "10.7.0",
     "jsonc-parser": "3.3.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@commitlint/cli": "21.3.0",
     "@dabay6/biome-config": "1.4.0",
     "@dabay6/eslint-config": "9.7.0",
-    "cspell": "10.7.0",
-    "eslint": "10.17.0",
-    "husky": "9.1.7"
+    "eslint": "10.17.0"
   }
 }

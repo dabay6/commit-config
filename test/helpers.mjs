@@ -1,17 +1,15 @@
 // cspell:ignore zorblax
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 /** The repository's root, which is the package. */
 export const ROOT = join(import.meta.dirname, '..');
 
 /** Whether the tests run on Windows, where npm is a `.cmd` that needs a shell. */
 const WINDOWS = process.platform === 'win32';
-
-/** The package's own `package.json`, for the versions the tests install. */
-const PACKAGE = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
 /** git options that let a test commit on any machine: a name, an email, and no signing. */
 export const IDENTITY = [
@@ -57,75 +55,120 @@ export const must = (command, args, cwd, env = process.env) => {
   return ran.output;
 };
 
+/** The test's environment without what CI, git and npm add to it, so that a command runs as at a person's terminal. */
+export const LOCAL = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => {
+    return name !== 'CI' && !/^(?:git|github|npm)_/iu.test(name);
+  })
+);
+
 /**
- * A development dependency of the package, as `name@version` for `npm install`.
+ * Packs the package into a folder, as a release does.
  *
- * @param {string} name - The package's name.
- * @returns {string} The name and the version the package pins.
+ * @param {string} folder - The folder.
+ * @returns {string} The tarball's name.
  */
-export const devVersion = (name) => {
-  return `${name}@${PACKAGE.devDependencies[name]}`;
+export const pack = (folder) => {
+  must('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', folder], ROOT);
+
+  return readdirSync(folder).find((name) => {
+    return name.endsWith('.tgz');
+  });
 };
 
 /**
- * Makes a scratch consumer, as the README sets one up: the package packed and installed from its tarball with
- * commitlint and cspell, the example commitlint and cspell configs, a word list holding `zorblax`, and git.
+ * Runs the installed package's command.
+ *
+ * @param {string} folder - The repository it runs in.
+ * @param {string[]} args - Its arguments.
+ * @param {NodeJS.ProcessEnv} [env] - Variables over a terminal's own.
+ * @returns {{ status: number | null, output: string }} Its exit status, and its output without colors.
+ */
+export const command = (folder, args, env = {}) => {
+  const file = join(folder, 'node_modules', '@dabay6', 'commit-config', 'bin', 'dabay6-commit-config.mjs');
+  const { output, status } = run(process.execPath, [file, ...args], folder, { ...LOCAL, ...env });
+
+  return { output: stripVTControlCharacters(output), status };
+};
+
+/**
+ * Writes a repository's settings.
+ *
+ * @param {string} folder - The repository.
+ * @param {object} settings - The settings.
+ */
+export const configure = (folder, settings) => {
+  writeFileSync(join(folder, 'commit-config.jsonc'), JSON.stringify(settings));
+};
+
+/**
+ * Makes a scratch repository on `main` with the packed package installed from its tarball, and nothing set up yet.
  *
  * @param {string[]} [extra] - More packages to install, as `name@version`.
- * @param {string[]} [old] - npm's arguments to install an older commitlint first; the package is then installed over
- *   it, without the commitlint and cspell the tests run on.
- * @returns {string} The consumer's folder, a git repository on `main`.
+ * @returns {string} Its folder.
  */
-export const makeConsumer = (extra = [], old = []) => {
+export const install = (extra = []) => {
   const folder = mkdtempSync(join(tmpdir(), 'commit-config-consumer-'));
+  const tarball = pack(folder);
 
-  // npm pack runs `prepare` even with --ignore-scripts, and the test files pack at once: with husky on, they would
-  // all write the repository's .husky/_ together, which fails on Windows (EBUSY).
-  must('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', folder], ROOT, {
-    ...process.env,
-    HUSKY: '0',
-  });
-
-  const tarball = readdirSync(folder).find((name) => {
-    return name.endsWith('.tgz');
-  });
-
-  writeFileSync(join(folder, 'package.json'), `${JSON.stringify({ private: true }, null, 2)}\n`);
-
-  const install = ['install', '--no-audit', '--no-fund', '--prefer-offline'];
-  const tools = old.length > 0 ? [] : [devVersion('@commitlint/cli'), devVersion('cspell')];
-
-  if (old.length > 0) {
-    must('npm', [...install, ...old], folder);
-  }
-
-  must('npm', [...install, `./${tarball}`, ...tools, ...extra], folder);
-  copyFileSync(join(ROOT, 'examples', 'commitlint.config.mjs'), join(folder, 'commitlint.config.mjs'));
-  copyFileSync(join(ROOT, 'examples', 'consumer-cspell.json'), join(folder, 'cspell.json'));
-  mkdirSync(join(folder, '.cspell'));
-  writeFileSync(join(folder, '.cspell', 'project-words.txt'), 'zorblax\n');
   must('git', ['init', '--quiet', '--initial-branch', 'main'], folder);
+  writeFileSync(join(folder, 'package.json'), `${JSON.stringify({ private: true }, null, 2)}\n`);
+  must(
+    'npm',
+    ['install', '--save-dev', '--no-audit', '--no-fund', '--prefer-offline', `./${tarball}`, ...extra],
+    folder,
+    LOCAL
+  );
 
   return folder;
 };
 
 /**
- * Runs the consumer's commitlint on a message as a hook does, from the message file git writes.
+ * Makes a scratch repository as the README sets one up, whose own words hold `zorblax`.
  *
- * @param {string} folder - The consumer.
+ * @param {string[]} [extra] - More packages to install, as `name@version`.
+ * @returns {string} Its folder.
+ */
+export const makeConsumer = (extra = []) => {
+  const folder = install(extra);
+  const { output, status } = command(folder, ['setup']);
+
+  if (status !== 0) {
+    throw new Error(`setup failed in ${folder}:\n${output}`);
+  }
+
+  configure(folder, { words: ['zorblax'] });
+
+  return folder;
+};
+
+/**
+ * Checks a message as the hook does, from the message file git writes.
+ *
+ * @param {string} folder - The repository.
  * @param {string} message - The message, as written.
- * @returns {{ passed: boolean, output: string }} Whether it passed, and what commitlint printed.
+ * @returns {{ passed: boolean, output: string }} Whether it passed, and what was printed.
  */
 export const lint = (folder, message) => {
   const file = join(folder, '.git', 'COMMIT_EDITMSG');
 
   writeFileSync(file, message);
 
-  const ran = run(
-    process.execPath,
-    [join(folder, 'node_modules', '@commitlint', 'cli', 'cli.js'), '--edit', file],
-    folder
-  );
+  const { output, status } = command(folder, ['message', file]);
 
-  return { output: ran.output, passed: ran.status === 0 };
+  return { output, passed: status === 0 };
+};
+
+/**
+ * Runs cspell itself on files, with the config the package writes.
+ *
+ * @param {string} folder - The repository.
+ * @param {string[]} paths - The files' paths from the root.
+ * @returns {{ passed: boolean, output: string }} Whether cspell found nothing, and what it printed.
+ */
+export const cspell = (folder, paths) => {
+  const file = join(folder, 'node_modules', 'cspell', 'bin.mjs');
+  const { output, status } = run(process.execPath, [file, '--no-progress', '--dot', ...paths], folder, LOCAL);
+
+  return { output: stripVTControlCharacters(output), passed: status === 0 };
 };
