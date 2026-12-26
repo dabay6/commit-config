@@ -72,9 +72,11 @@ export const devVersion = (name) => {
  * commitlint and cspell, the example commitlint and cspell configs, a word list holding `zorblax`, and git.
  *
  * @param {string[]} [extra] - More packages to install, as `name@version`.
+ * @param {string[]} [old] - npm's arguments to install an older commitlint first; the package is then installed over
+ *   it, without the commitlint and cspell the tests run on.
  * @returns {string} The consumer's folder, a git repository on `main`.
  */
-export const makeConsumer = (extra = []) => {
+export const makeConsumer = (extra = [], old = []) => {
   const folder = mkdtempSync(join(tmpdir(), 'commit-config-consumer-'));
 
   // npm pack runs `prepare` even with --ignore-scripts, and the test files pack at once: with husky on, they would
@@ -89,20 +91,15 @@ export const makeConsumer = (extra = []) => {
   });
 
   writeFileSync(join(folder, 'package.json'), `${JSON.stringify({ private: true }, null, 2)}\n`);
-  must(
-    'npm',
-    [
-      'install',
-      '--no-audit',
-      '--no-fund',
-      '--prefer-offline',
-      `./${tarball}`,
-      devVersion('@commitlint/cli'),
-      devVersion('cspell'),
-      ...extra,
-    ],
-    folder
-  );
+
+  const install = ['install', '--no-audit', '--no-fund', '--prefer-offline'];
+  const tools = old.length > 0 ? [] : [devVersion('@commitlint/cli'), devVersion('cspell')];
+
+  if (old.length > 0) {
+    must('npm', [...install, ...old], folder);
+  }
+
+  must('npm', [...install, `./${tarball}`, ...tools, ...extra], folder);
   copyFileSync(join(ROOT, 'examples', 'commitlint.config.mjs'), join(folder, 'commitlint.config.mjs'));
   copyFileSync(join(ROOT, 'examples', 'consumer-cspell.json'), join(folder, 'cspell.json'));
   mkdirSync(join(folder, '.cspell'));

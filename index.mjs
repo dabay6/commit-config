@@ -1,3 +1,5 @@
+import builtIn from '@commitlint/rules';
+
 import local from './plugin.mjs';
 import spell from './spell.mjs';
 
@@ -36,8 +38,9 @@ const config = {
       return DEPENDABOT.test(message);
     },
   ],
-  // commitlint keeps one plugin object, so the spell check's rules and the body-line rule go in together.
-  plugins: [{ rules: { ...spell.rules, ...local.rules } }],
+  // commitlint keeps one plugin object, so every rule goes in together. commitlint's own rules are among them:
+  // config-conventional turns them on by name, and a repository's commitlint may be too old to hold their code.
+  plugins: [{ rules: { ...builtIn, ...spell.rules, ...local.rules } }],
   rules: {
     'body-line-length': [2, 'always', [4, 80]],
     'cspell/body': [2, 'always'],

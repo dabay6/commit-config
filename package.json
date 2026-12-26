@@ -53,6 +53,7 @@
   },
   "dependencies": {
     "@commitlint/config-conventional": "21.3.0",
+    "@commitlint/rules": "21.3.0",
     "cspell-lib": "10.7.0"
   },
   "devDependencies": {
