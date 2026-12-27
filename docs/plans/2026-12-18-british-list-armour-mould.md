@@ -102,7 +102,7 @@ stay off. `moulding` and `mouldings` are not here, though the reader would leave
 
 - `accoutrement`, `accoutrements`, `bandana`, `bandanas`, `chaperone`, `chaperones`, `flyer`, `flyers`, `likeable`,
   `likeableness`, `omelette`, `omelettes`, `oversized`: normal American spelling.
-- `adaptor`, `adaptors`: code identifiers: FluentValidation's ChildValidatorAdaptor, found in Dabay6.Libraries.
+- `adaptor`, `adaptors`: code identifiers: FluentValidation's ChildValidatorAdaptor, found in one of the owner's .NET repositories.
 - `aeon`: a proper name.
 - `amidst`, `onwards`: a word Americans also write, beside amid and onward.
 - `amoebae`, `formulae`, `tempi`, `virtuosos`: a normal American plural.
@@ -154,18 +154,18 @@ VarCon's, except `empanelled`, whose American spelling is `empaneled`, the word 
 
 The candidates were searched for on 2026-12-18 in the nine repositories' files and commit messages, on each default
 branch (LIST-4), and each word found was read. Three were correct uses: `adaptor` in FluentValidation's
-`ChildValidatorAdaptor` (Dabay6.Libraries), `macintosh` in browser names (bricklog), and `oversized`. They are off, as are
+`ChildValidatorAdaptor` and `macintosh` in browser names (each in a private .NET repository), and `oversized`. They are off, as are
 `onwards`, `queueing` and `sizeable`, which the search also found. The rest are British spellings to fix, or to allow with `ignoreWords`, when each repository moves onto the
 package:
 
-- **yakshaver:** `enrolment` (about 780 lines), `enrols` (51), `tunnelled` (8), `honouring` (2),
+- **The owner's work tracker:** `enrolment` (about 780 lines), `enrols` (51), `tunnelled` (8), `honouring` (2),
   `equalled`, `relabelling`.
-- **bricklog:** `greyed` (41), `centring` (8), `honouring` (4), `unlabelled` (4), `dialling` (3), `greys`
+- **A private .NET repository:** `greyed` (41), `centring` (8), `honouring` (4), `unlabelled` (4), `dialling` (3), `greys`
   (2), `rigour` (2), `catalogues`, `tunnelled`, and `savour` in a saved reply from Brickset, which is data, not prose.
 - **brick-part-data:** `moulds` (2), and `mould` (2) in an LDraw part's own name, which is right as it is: that
   repository allows it.
-- **Dabay6.Libraries:** `honouring` (5), `funnelling` (2), `unlabelled`.
-- **yakshaver-pack:** `enrolment`. **brick-design-core:** `centring`.
+- **A second private .NET repository:** `honouring` (5), `funnelling` (2), `unlabelled`.
+- **The work tracker's companion repository:** `enrolment`. **Another private repository:** `centring`.
   **yak-analyzer:** `unlabelled`, in a spec. **eslint-config** and **biome-config:** none.
 
 ## Global constraints

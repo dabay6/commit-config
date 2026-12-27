@@ -54,7 +54,7 @@ in yak-analyzer after REL-1a. MOVE-5 was done when the spec was approved.
   eslint-config and biome-config will in turn take this package as a development dependency, and npm never
   installs a package's development dependencies for the packages that use it, so the three do not form an
   install loop.
-  The repository's cspell check leaves out `docs/specs/` and `docs/plans/`: yakshaver lints those itself, and
+  The repository's cspell check leaves out `docs/specs/` and `docs/plans/`: the owner's work tracker lints those itself, and
   the approved spec, which cannot change, quotes a British spelling.
 - **CI's release-please job** uses `secrets.RELEASE_PLEASE_TOKEN` in a `release` environment, as yak-analyzer's
   does, so the release pull request gets a CI run (REL-3a).
@@ -864,7 +864,6 @@ export default plugin;
 ```
 
 ```text path=.cspell/project-words.txt
-bricklog
 dabay
 EDITMSG
 gpgsign
@@ -1189,7 +1188,7 @@ Expected: one commit.
 
 **Interfaces:**
 - Consumes: `test/helpers.mjs` (Task 1); husky 9.1.7 from the package's dev dependencies; Husky.Net 0.9.1,
-  Dabay6.Libraries' version, from NuGet.
+  the version the owner's .NET repositories run, from NuGet.
 - Produces: the hook files the README shows (Task 4) and this repository's hook copies (Task 5).
 
 - [ ] **Step 1: Write the failing test**
@@ -1271,7 +1270,7 @@ import { test } from 'node:test';
 
 import { IDENTITY, makeConsumer, must, ROOT, run } from './helpers.mjs';
 
-/** The Husky.Net version Dabay6.Libraries and bricklog run. */
+/** The Husky.Net version the owner's .NET repositories run. */
 const HUSKY_NET = '0.9.1';
 
 /** Whether the .NET SDK is here; CI installs it on Linux and Windows. */

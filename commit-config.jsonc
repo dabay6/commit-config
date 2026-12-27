@@ -1,6 +1,23 @@
 {
   "$schema": "./settings.schema.json",
   "words": ["commitlintrc", "EDITMSG", "gpgsign", "lockfiles", "npmjs", "Pugh", "Remel", "toplevel"],
-  // The British list itself, and documents that discuss the words it refuses.
-  "skip": ["cspell-base.json", "docs/plans", "docs/specs"]
+  "skip": [
+    // The British list itself, and the approved documents that list its words.
+    "cspell-base.json",
+    "docs/plans/2026-12-18-british-list-armour-mould.md",
+    "docs/plans/2026-12-19-add-unlisted-british-spellings.md",
+    "docs/specs/2026-12-18-british-list-armour-mould-design.md",
+    "docs/specs/2026-12-19-add-unlisted-british-spellings-design.md"
+  ],
+  "exceptions": [
+    // It quotes an entry of the British list.
+    { "files": ["docs/specs/2026-12-18-shared-commit-config-design.md"], "britishWords": ["colour"] },
+    { "files": ["docs/plans/2026-12-26-own-the-copied-setup.md"], "words": ["ENOENT", "realpath", "subarray"] },
+    // Its examples of refused words, and of settings that allow them.
+    {
+      "files": ["docs/specs/2026-12-26-own-the-copied-setup-design.md"],
+      "words": ["bindgen", "Britsh", "rustc", "titanc"],
+      "britishWords": ["cancelled", "colour", "mould", "mould's", "moulds"]
+    }
+  ]
 }

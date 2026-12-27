@@ -2,7 +2,7 @@
 
 **Status:** draft.
 
-**Work item:** `2026-12-19-add-unlisted-british-spellings`, the owner's record of this work in yakshaver, the owner's
+**Work item:** `2026-12-19-add-unlisted-british-spellings`, the owner's record of this work in the owner's
 work tracker. It holds the brainstorm, this spec's approval and the validation. No issue.
 
 **Amends:** [`docs/specs/2026-12-18-british-list-armour-mould-design.md`](2026-12-18-british-list-armour-mould-design.md)
