@@ -2,7 +2,7 @@
 
 **Status:** draft.
 
-**Work item:** `2026-12-20-fresh-clone-hook-readme`, the owner's record of this work in yakshaver, the owner's work
+**Work item:** `2026-12-20-fresh-clone-hook-readme`, the owner's record of this work in the owner's work
 tracker. It holds the brainstorm, this spec's approval and the validation. No issue.
 
 **Amends:** [`docs/specs/2026-12-18-shared-commit-config-design.md`](2026-12-18-shared-commit-config-design.md)
@@ -68,7 +68,7 @@ installed it refuses the commit, never letting it through unchecked". That is tr
   that (session's call, from the brainstorm).
 - A command that reports whether the hook is installed. The README names what to run, and the CI check is the backstop.
 - Rewriting the 1.0 spec or its dated plan.
-- Work items for Dabay6.Libraries and bricklog (owner): neither has copied the Husky.Net hook yet, and each copies what
+- Work items for the owner's two .NET repositories (owner): neither has copied the Husky.Net hook yet, and each copies what
   the README shows when its move onto the package is carried out.
 
 **Anti-goals,** failures even if it technically works:

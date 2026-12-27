@@ -2,7 +2,7 @@
 
 **Status:** draft.
 
-**Work item:** `2026-12-25-require-commitlint-21-3`, the owner's record of this work in yakshaver, the owner's work
+**Work item:** `2026-12-25-require-commitlint-21-3`, the owner's record of this work in the owner's work
 tracker. It holds the brainstorm, this spec's approval and the validation. Its title names the fix first planned,
 requiring commitlint 21.3.0, which this spec replaces (see Alternatives considered). No issue.
 
@@ -24,7 +24,7 @@ RangeError: Found rules without implementation: header-breaking-change.
 ```
 
 It was found while moving eslint-config onto the package. Three more of the owner's repositories are about to move
-(yakshaver, yakshaver-pack and biome-config), so it is fixed first.
+(the owner's work tracker, its companion repository and biome-config), so it is fixed first.
 
 Why it happens. In commitlint, a rule's setting and its code live in different packages:
 
@@ -68,7 +68,7 @@ fix possible.
 
 - Changing which messages pass. The rules, their limits, the British list, the hooks and the CI check stay as they are.
 - Changing the peer range, or the README's Install section and its command.
-- Moving yakshaver, yakshaver-pack or biome-config onto the package. Each has its own work item.
+- Moving the owner's work tracker, its companion repository or biome-config onto the package. Each has its own work item.
 - Moving the `1.2.0` in the README's .NET example (session's call): it sits beside `@commitlint/cli` 21.3.0,
   which works.
 

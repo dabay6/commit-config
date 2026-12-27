@@ -2,7 +2,7 @@
 
 **Status:** draft.
 
-**Work item:** `2026-12-18-british-list-armour-mould`, the owner's record of this work in yakshaver, the owner's work
+**Work item:** `2026-12-18-british-list-armour-mould`, the owner's record of this work in the owner's work
 tracker. It holds the brainstorm, this spec's approval and the validation. No issue.
 
 **Amends:** [`docs/specs/2026-12-18-shared-commit-config-design.md`](2026-12-18-shared-commit-config-design.md) (**the
@@ -52,10 +52,11 @@ A longer list makes the last two matter more, so the owner wants all three in on
 - **Suggestions for British spellings cspell already refuses.** cspell does not know `organise`, `behaviour` or
   `defence`, so each is refused today as an unknown word, with no American spelling named. It stays that way (owner):
   there are about 12,900 such forms, and none of them gets through.
-- **Fixing the owner's other repositories.** bricklog and yakshaver are two that have yet to move onto this package,
-  each in a work item of its own. bricklog's `colour` is cleaned up when bricklog moves onto the package. yakshaver has
+- **Fixing the owner's other repositories.** A private .NET repository and the owner's work tracker are two that have yet to
+  move onto this package, each in a work item of its own. The first one's `colour` is cleaned up when it moves. The
+  work tracker has
   907 uses of `enrolment`, some of them a stored data value and names of types and modules, so changing them is a
-  compatibility change for yakshaver's own move. That move can allow the word instead (DOC-11).
+  compatibility change for the work tracker's own move. That move can allow the word instead (DOC-11).
 - **Taking any of the 55 entries off,** or changing one.
 
 **Anti-goals,** failures even if it technically works:
@@ -99,10 +100,10 @@ with the script that made it (see [Left to the builder](#left-to-the-builder)).
   repositories, in the files on each one's default branch and in the messages of every commit on that branch, as fetched
   from GitHub. Of the files, only lockfiles and images are skipped. The search ignores case and splits names into their
   words, as cspell does, so `armour` is found in `bodyArmourColor`. All nine are under the `dabay6` owner on GitHub:
-  bricklog, brick-design-core, brick-part-data, yakshaver, yakshaver-pack, eslint-config, biome-config, Dabay6.Libraries
-  and yak-analyzer. Each word found is read where it is used. One found in a correct use stays off: where an American
+  brick-part-data, eslint-config, biome-config, yak-analyzer and five private ones, the owner's work tracker among
+  them. Each word found is read where it is used. One found in a correct use stays off: where an American
   writer would write it the same way, as with a tool's name or an abbreviation. A British spelling used as a stored
-  value or a type's name, as `enrolment` is in yakshaver, is not a correct use. The search only clears words those
+  value or a type's name, as `enrolment` is in the work tracker, is not a correct use. The search only clears words those
   repositories use, so it adds to LIST-2 and LIST-3 and replaces neither.
 - **LIST-5** `armour` and `mould` go on the list, with their other forms among the candidates, such as `moulded`. The
   other words that prompted this item are candidates like any other, and LIST-2 to LIST-4 decide them: `vapour`,

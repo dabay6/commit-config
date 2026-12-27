@@ -2,7 +2,7 @@
 
 **Status:** draft.
 
-**Work item:** `2026-12-18-shared-commit-config`, the owner's record of this work in yakshaver, the
+**Work item:** `2026-12-18-shared-commit-config`, the owner's record of this work in the
 owner's work tracker, which holds the brainstorm, this spec's approval and the validation. No issue.
 
 **Builds from:** yak-analyzer's spec
@@ -18,14 +18,14 @@ copies have drifted (the session's reading of the checkouts, 2026-12-18; "the se
 session that wrote this spec with the owner, and "session's call" marks a choice it made, not the
 owner):
 
-- **JavaScript repositories** (yakshaver, yakshaver-pack, eslint-config, biome-config) each carry a
+- **JavaScript repositories** (eslint-config, biome-config, the owner's work tracker and its companion) each carry a
   near-identical `commitlint.config.mjs` with an older rule set: 11 types, a subject of at most 72
   characters, no minimum, no rule on body lines. Their cspell versions differ (10.0.1 to 10.3.3).
-- **.NET repositories** (Dabay6.Libraries, bricklog) check commits with copied C# scripts under
+- **.NET repositories** (two, both private) check commits with copied C# scripts under
   Husky.Net, a git hook runner for .NET: 13 types, a subject of 4 to 80 characters, body lines of 4
   to 80, and no spell check. Neither checks commits in CI.
 - **The British-to-American spelling list** (cspell `flagWords`, such as `colour->color`) has 55
-  entries in yakshaver, 50 in two others and none in eslint-config and biome-config.
+  entries in the work tracker, 50 in two others and none in eslint-config and biome-config.
 - **The CI commit check** differs too: yak-analyzer checks the commits from the base branch to the
   head; eslint-config walks only first parents. One pull request can pass in one and fail in another.
 - **yak-analyzer's [`commit-config/`](https://github.com/dabay6/yak-analyzer/blob/main/commit-config) folder** is the newest rule set, a superset of both, written as a
@@ -35,7 +35,7 @@ The owner's why: stop copying commit and spelling config between projects, so it
 (owner). Every active dabay6 repository moves onto one published package, the .NET ones included
 (owner). This item builds and publishes that package, `@dabay6/commit-config`, from this repository,
 and moves yak-analyzer, the copy it comes from, onto it (owner, in the item's description and again
-when the work was split). Each other repository moves in its own work item (owner). brick-design-core, another dabay6 repository, has a work item adding commit and lint
+when the work was split). Each other repository moves in its own work item (owner). One more private repository has a work item adding commit and lint
 checks (its guardrails item), which waits for this package rather than taking a
 short-lived copy (owner).
 
@@ -83,9 +83,9 @@ Terms:
 
 **Non-goals:**
 
-- Moving yakshaver, yakshaver-pack, eslint-config, biome-config, brick-part-data (a JavaScript
-  repository with its own copied cspell setup), bricklog and Dabay6.Libraries onto the package: each is its own work item, queued when this spec is approved
-  (owner; MOVE-5). brick-design-core's guardrails item already covers it.
+- Moving the owner's work tracker, its companion repository, eslint-config, biome-config, brick-part-data (a JavaScript
+  repository with its own copied cspell setup) and the two .NET repositories onto the package: each is its own work item, queued when this spec is approved
+  (owner; MOVE-5). The repository with the guardrails item is already covered by that item.
 - Changing the rules: they are yak-analyzer's, as its commits spec settled them with the owner.
 - A hook runner of its own: husky and Husky.Net both run the package (spike).
 - Testing IDE Git clients (Rider, Visual Studio, VS Code): documented, not tested (session's call;
@@ -345,8 +345,8 @@ these requirements with no plan of its own, and that pull request is linked on t
 - **MOVE-3** Its hook stays as it is: it already runs the installed commitlint and fails closed.
 - **MOVE-4** Its `CONTRIBUTING.md` and `CLAUDE.md`, where they name the `commit-config/` folder,
   name the package instead.
-- **MOVE-5** When this spec is approved, the session queues one work item in each of yakshaver,
-  yakshaver-pack, eslint-config, biome-config, brick-part-data, bricklog and Dabay6.Libraries, each
+- **MOVE-5** When this spec is approved, the session queues one work item in each of the owner's
+  work tracker, its companion repository, eslint-config, biome-config, brick-part-data and the two .NET repositories, each
   titled to move that repository onto `@dabay6/commit-config` and citing this spec (owner: queued
   at once, so they are not forgotten as the extraction item was).
 - **MOVE-6** The live check, run on this branch before it is handed over for validation: in a
