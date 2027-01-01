@@ -131,6 +131,57 @@ test('a refused commit fails the check and is named in its output (CHECK-2, CHEC
   }
 });
 
+test('a commit in acceptedCommits passes as it is and is named, and any other refused commit still fails', () => {
+  const start = head();
+
+  commit('Add the old thing without a type\n\nIts body.');
+
+  const old = head();
+
+  try {
+    configure(FOLDER, { acceptedCommits: [old] });
+
+    const accepted = check([], pullRequest('main', head()));
+
+    assert.equal(accepted.status, 0, accepted.output);
+    assert.ok(accepted.output.includes(`by "acceptedCommits" in commit-config.jsonc: ${old}.`), accepted.output);
+
+    commit('Add the new thing without a type');
+
+    const { output, status } = check([], pullRequest('main', head()));
+
+    assert.equal(status, 1, output);
+    assert.ok(output.includes('Add the new thing without a type'), output);
+    assert.match(output, /Add the old thing without a type\s+Its body\.\s+✔/u);
+  } finally {
+    git('reset', '--hard', '--quiet', start);
+  }
+});
+
+test('an accepted commit outside the range checked accepts nothing in it', () => {
+  const start = head();
+
+  git('switch', '--quiet', '-c', 'elsewhere');
+  commit('fix: make the next commit another one than the one on topic');
+  commit('Add the thing without a type');
+
+  const elsewhere = head();
+
+  git('switch', '--quiet', 'topic');
+  commit('Add the thing without a type');
+
+  try {
+    configure(FOLDER, { acceptedCommits: [elsewhere] });
+
+    const { output, status } = check([], pullRequest('main', head()));
+
+    assert.equal(status, 1, output);
+    assert.ok(!output.includes('Accepted as they are'), output);
+  } finally {
+    git('reset', '--hard', '--quiet', start);
+  }
+});
+
 test('any other event prints one line naming it and exits 0 (CHECK-3)', () => {
   const { output, status } = check([], { GITHUB_EVENT_NAME: 'push' });
 

@@ -39,6 +39,12 @@
       "type": "array",
       "items": { "$ref": "#/definitions/exception" },
       "default": []
+    },
+    "acceptedCommits": {
+      "description": "commits whose messages `check` accepts as they are",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+      "default": []
     }
   },
   "definitions": {

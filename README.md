@@ -96,14 +96,15 @@ same settings.
 `commit-config.jsonc`, at the repository's root, is the only file to edit. It is JSON that may hold comments and
 trailing commas, and every setting may be left out:
 
-| Setting        | Accepts              | Default                                  | Meaning                                                                                               |
-| -------------- | -------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `helpUrl`      | a URL                | this README's "Fixing a refused message" | the link printed under a refused message                                                              |
-| `allowBritish` | `true` or `false`    | `false`                                  | `true` accepts British spellings                                                                      |
-| `words`        | a list of words      | none                                     | the repository's own words, allowed in messages and files                                             |
-| `britishWords` | a list of words      | none                                     | words on the British list, or names that hold one, that it has to keep, allowed in messages and files |
-| `skip`         | a list of paths      | none                                     | files not to spell-check, beside the common ones                                                      |
-| `exceptions`   | a list of exceptions | none                                     | what only some files may contain                                                                      |
+| Setting           | Accepts              | Default                                  | Meaning                                                                                               |
+| ----------------- | -------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `helpUrl`         | a URL                | this README's "Fixing a refused message" | the link printed under a refused message                                                              |
+| `allowBritish`    | `true` or `false`    | `false`                                  | `true` accepts British spellings                                                                      |
+| `words`           | a list of words      | none                                     | the repository's own words, allowed in messages and files                                             |
+| `britishWords`    | a list of words      | none                                     | words on the British list, or names that hold one, that it has to keep, allowed in messages and files |
+| `skip`            | a list of paths      | none                                     | files not to spell-check, beside the common ones                                                      |
+| `exceptions`      | a list of exceptions | none                                     | what only some files may contain                                                                      |
+| `acceptedCommits` | a list of commit ids | none                                     | commits whose messages `check` accepts as they are                                                    |
 
 An exception has `files`, a list of paths, and at least one of `words`, `britishWords` and `dictionaries` (dictionaries
 that come with cspell, such as `rust`). It holds only in those files. For example:
@@ -132,6 +133,8 @@ that come with cspell, such as `rust`). It holds only in those files. For exampl
 - **Paths** are glob patterns from the root, with `/` on every system. `**` crosses folders and `*` does not.
   `notes.md` is the one at the root, `**/notes.md` every one, and a folder's name covers everything in it.
 - **Messages** use `words` and `britishWords`, never `skip` or `exceptions`.
+- **`acceptedCommits`** takes full commit ids, as `git rev-parse <commit>` prints them, each best with a comment saying
+  why it cannot be reworded. It is for old commits only: the hook still checks every new message.
 
 The package reads no other cspell or commitlint config, in the repository or in your home folder. An unknown setting or
 a wrong value stops every command, with a line that says what is accepted.
@@ -186,6 +189,8 @@ Rewrite the message so it follows the rule the refusal names:
 - **The last commit,** or a commit the hook refused: `git commit --amend`, or commit again with a new message.
 - **An older commit** of a pull request: `git rebase -i origin/main`, mark the commit `reword`, and write its new
   message, then push with `git push --force-with-lease`.
+- **A commit that cannot be rewritten,** because something outside git names it or a commit after it: add its full id to
+  `acceptedCommits` in `commit-config.jsonc`.
 
 For a refused word, in a message or a file:
 

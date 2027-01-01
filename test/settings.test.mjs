@@ -6,6 +6,7 @@ import { parseSettings, SettingsError } from '#lib/settings.mjs';
 
 /** Every setting's default. */
 const DEFAULTS = {
+  acceptedCommits: [],
   allowBritish: false,
   britishWords: [],
   exceptions: [],
@@ -56,7 +57,9 @@ test('an unknown setting is refused, with the one it is close to and that a newe
   const far = refusal('{ "maximumLength": 3 }');
 
   assert.ok(
-    far.includes('the settings are $schema, helpUrl, allowBritish, words, britishWords, skip, exceptions'),
+    far.includes(
+      'the settings are $schema, helpUrl, allowBritish, words, britishWords, skip, exceptions, acceptedCommits'
+    ),
     far
   );
   assert.ok(refusal('{ "exceptions": [{ "files": ["a"], "wrds": ["b"] }] }').includes('did you mean "words"?'));
@@ -73,6 +76,7 @@ test('a wrong type or shape is refused by the name of its setting (SET-3, SET-7)
     ['{ "exceptions": [{ "words": ["a"] }] }', '"exceptions.0" needs "files"'],
     ['{ "exceptions": [{ "files": [], "words": ["a"] }] }', '"exceptions.0.files"'],
     ['{ "exceptions": [{ "files": ["a"] }] }', 'needs at least one of "words", "britishWords" and "dictionaries"'],
+    ['{ "acceptedCommits": ["432995e5"] }', '"acceptedCommits.0" must match pattern'],
     ['[]', 'the file must be object'],
   ]) {
     const message = refusal(text);
