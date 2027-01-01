@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0](https://github.com/dabay6/commit-config/compare/commit-config-v2.0.0...commit-config-v2.1.0) (2027-01-01)
+
+
+### Features
+
+* accept the messages of listed old commits ([166868c](https://github.com/dabay6/commit-config/commit/166868cee33434e258cc8ffe9ad8a8f87a666079))
+* accept the messages of listed old commits ([c72ada1](https://github.com/dabay6/commit-config/commit/c72ada1ad0e241887613f7c07531453a24a13e89))
+
 ## [2.0.0](https://github.com/dabay6/commit-config/compare/commit-config-v1.2.3...commit-config-v2.0.0) (2026-12-26)
 
 
