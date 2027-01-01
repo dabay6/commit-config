@@ -65,7 +65,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@dabay6/biome-config": "1.4.0",
-    "@dabay6/eslint-config": "9.7.0",
+    "@dabay6/eslint-config": "10.0.0",
     "eslint": "10.17.0"
   }
 }
